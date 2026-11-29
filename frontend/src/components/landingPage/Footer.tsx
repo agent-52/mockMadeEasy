@@ -19,18 +19,7 @@ export function Footer() {
           <div>
             <div className="footer-logo-row">
               <div className="footer-logo-icon">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#000"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                >
-                  <path d="M12 2a4 4 0 0 1 4 4v4a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                </svg>
+                <img src="/images/logo.png" alt="" />
               </div>
               <span className="footer-brand-name">MockMadeEasy</span>
             </div>

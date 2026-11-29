@@ -2,6 +2,26 @@
     position: relative;
     height: 100vh;
 }
+.session-loading{
+    height: calc(100vh - 128px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+}
+.session-error{
+    position: fixed;
+    z-index: 1100;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: min(90vw, 720px);
+    padding: 10px 16px;
+    border: 1px solid rgba(255, 100, 103, .45);
+    border-radius: 6px;
+    background: #28151a;
+    color: #ffb4b5;
+}
 .session-body{
     max-height: 100vh;
     padding-block: 64px;
@@ -19,6 +39,10 @@
     border: 1px solid var(--border-muted);
     border-radius: 6px;
     color: var(--text-primary);
+}
+button:disabled{
+    opacity: .65;
+    cursor: not-allowed;
 }
 .session-header{
     height: 64px;

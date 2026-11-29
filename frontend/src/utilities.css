@@ -44,6 +44,9 @@
 .justifyE {
   justify-content: flex-end;
 }
+.textC{
+  text-align: center;
+}
 
 /* =========================
    FONT SIZES
@@ -238,6 +241,22 @@
 }
 .pointer{
   cursor: pointer;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: loading-spin 700ms linear infinite;
+}
+
+@keyframes loading-spin {
+  to { transform: rotate(360deg); }
 }
 
 .identityImgContainer{

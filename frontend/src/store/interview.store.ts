@@ -12,6 +12,7 @@ export const interviewStore = create((set) => ({
     currentQuestionAudioUrl:null,
 
     isFetchingQuestion:false,
+    isQuestionAudioLoading:false,
     isSubmittingAnswer:false,
     isEvaluatingPhase:false,
     isEvaluatingCode:false,
@@ -20,10 +21,13 @@ export const interviewStore = create((set) => ({
 
     audioUnlocked: false,
     setAudioUnlocked: (val: boolean) => set({ audioUnlocked: val }),
+    voiceEnabled: true,
+    setVoiceEnabled: (value: boolean) => set({ voiceEnabled: value }),
 
     setInterviewId: (id:number) => set({interviewId: id}),
 
     setFetchingQuestion: (value:boolean) => set({isFetchingQuestion: value}),
+    setQuestionAudioLoading: (value:boolean) => set({isQuestionAudioLoading: value}),
 
     setSubmittingAnswer: (value:boolean) => set({isSubmittingAnswer: value}),
 
@@ -33,7 +37,7 @@ export const interviewStore = create((set) => ({
 
     setError: (value:any) => set({error: value}),
 
-    setQuestionData: ({question, audioUrl, transition, phase}:{question:any, audioUrl:string, transition:{text:string, audioUrl:string}, phase:any}) => set({currentQuestion:question,
+    setQuestionData: ({question, audioUrl, transition, phase}:{question:any, audioUrl:string|null, transition:{text:string, audioUrl:string|null}|null, phase:any}) => set({currentQuestion:question,
       currentQuestionAudioUrl:audioUrl,  transition, phase}),
 
     setProgressData:({answeredCount, totalQuestions}:{answeredCount:number, totalQuestions:number}) => set({answeredCount:answeredCount, totalQuestions:totalQuestions}),
@@ -45,9 +49,11 @@ export const interviewStore = create((set) => ({
       status: null,
       currentQuestion: null,
       transition: null,
+      currentQuestionAudioUrl: null,
       answeredCount: 0,
       totalQuestions: 0,
       isFetchingQuestion: false,
+      isQuestionAudioLoading: false,
       isSubmittingAnswer: false,
       isEvaluatingPhase: false,
       isEvaluatingCode: false,

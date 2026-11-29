@@ -2,10 +2,7 @@ import "./index.css";
 import "./utilities.css";
 import "./App.css";
 
-import { Link } from "react-router";
-import { useEffect, useRef, useState } from "react";
-import { apiClient } from "./api/apiClient";
-import { authStore } from "./store/auth.store";
+import { useEffect } from "react";
 import { interviewStore } from "./store/interview.store";
 
 import { SocialProof } from "./components/landingPage/SocialProof";
@@ -25,9 +22,6 @@ import { Footer } from "./components/landingPage/Footer";
 import Navbar from "./components/landingPage/Navbar";
 
 export default function App() {
-  const setIsAuthenticated = authStore((s: any) => s.setIsAuthenticated);
-  const setIsChecking = authStore((s: any) => s.setIsChecking);
-
   useEffect(() => {
     const unlock = () => {
       const audio = new Audio();
@@ -45,22 +39,7 @@ export default function App() {
     return () => window.removeEventListener("click", unlock);
   }, []);
 
-  useEffect(() => {
-    async function checkAuthentication() {
-      try {
-        const response = await apiClient.get("/api/auth/refresh");
-        if (response.status == 200) {
-          setIsAuthenticated(true);
-        }
-      } catch (error) {
-        setIsAuthenticated(false);
-      } finally {
-        setIsChecking(false);
-      }
-    }
 
-    checkAuthentication();
-  }, []);
   return (
     <div>
       <Navbar />

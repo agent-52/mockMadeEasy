@@ -9,6 +9,7 @@ import { useParams, useSearchParams } from "react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getInterviewSummary } from "../api/interview.api";
+import "./SummaryScreen.css";
 
 export const SummaryScreen: React.FC = () => {
 
@@ -16,7 +17,9 @@ export const SummaryScreen: React.FC = () => {
 
   const {data: summary,
     isLoading,
-    isError
+    isError,
+    refetch,
+    isFetching
   } = useQuery({
     queryKey: ["interview-summary", id],
     queryFn: () => getInterviewSummary(Number(id)),
@@ -25,27 +28,30 @@ export const SummaryScreen: React.FC = () => {
   })
 
   if (isLoading) {
-    return <div>Generating your interview report...</div>
+    return <main className="summary-page"><div className="summary-state"><span className="summary-spinner"/><h1>Preparing your interview report</h1><p>We’re gathering your results and generating your feedback.</p></div></main>
   }
   if (isError) {
-    return <div>Failed to load summary</div>
+    return <main className="summary-page"><div className="summary-state"><h1>We couldn’t load this report</h1><p>Your interview is safe. Try loading the report again.</p><button className="summary-button summary-button--light" onClick={() => refetch()}>Try again</button></div></main>
   }
   if(!summary){
-    return <div>No summary found</div>
+    return <main className="summary-page"><div className="summary-state"><h1>No report found</h1><p>Complete an interview to see your performance report here.</p></div></main>
   }
 
   return (
-    <div className="container padY5 flexC gap5">
+    <main className="summary-page">
+      <div className="summary-content">
+      {isFetching && <div className="summary-refreshing"><span className="summary-spinner"/> Updating AI feedback…</div>}
       <SummaryHeader data={summary.header} />
       <OverallPerformance data={summary.overallPerformance} />
       <TopicBreakdown topics={summary.topicBreakdown} />
-      <AIPerformanceAnalysis aiAnalysis={summary.aiAnalysis}/>
+      <AIPerformanceAnalysis aiAnalysis={summary.aiAnalysis} available={summary.aiAnalysisAvailable} onRetry={() => refetch()} retrying={isFetching}/>
       <StrengthImprovement
         strengths={summary.strengths}
         improvements={summary.areasToImprove}
         recommendedFocus={summary.recommendedFocus}
       />
       {/* <QuestionBreakdown questions={summary.questions} /> */}
-    </div>
+      </div>
+    </main>
   );
 };

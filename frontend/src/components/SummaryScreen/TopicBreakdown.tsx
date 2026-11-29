@@ -3,13 +3,13 @@ import { TopicCard } from "./TopicCard";
 
 export const TopicBreakdown = ({ topics }: any) => {
   return (
-    <div className="card flexC gap4">
-      <h2 className="fL">Topic Breakdown</h2>
-      <div className="flex gap4">
+    <section className="summary-card flexC gap4">
+      <div className="summary-section-title"><div><span className="summary-kicker">WHAT YOU PRACTICED</span><h2>Topic breakdown</h2></div></div>
+      <div className="summary-topic-grid">
         {topics.map((t: any, i: number) => (
           <TopicCard key={i} topic={t} />
         ))}
       </div>
-    </div>
+    </section>
   );
 };

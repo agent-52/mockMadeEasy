@@ -103,20 +103,18 @@ export const RecentSessions: React.FC<RecentSessionsProps> = ({
 
   if (!sessions.length) {
     return (
-      <section className="recent-sessions">
-        <h3>Recent interview sessions</h3>
-        <div className="card subtle textSecondary">
-          You haven’t completed any interviews yet.
-        </div>
+      <section className="dashboard-section recent-sessions">
+        <div className="dashboard-section__heading"><div><p>YOUR HISTORY</p><h3>Recent interview sessions</h3></div></div>
+        <div className="dashboard-empty-state"><span className="dashboard-empty-state__icon" aria-hidden="true">&gt;</span><div><strong>Your interview history starts here</strong><p>After your first practice session, your feedback and progress will appear here.</p></div></div>
       </section>
     );
   }
 
   return (
-    <section className="recent-sessions flexC gap3">
-      <div className="flex justifyB">
-        <h3 className="fL">Recent interview sessions</h3>
-        <Link to="/" className="hoverEffect">View all sessions</Link>
+    <section className="dashboard-section recent-sessions">
+      <div className="dashboard-section__heading">
+        <div><p>YOUR HISTORY</p><h3>Recent interview sessions</h3></div>
+        <Link to="/past-sessions" className="dashboard-text-link">View all sessions <span aria-hidden="true">-&gt;</span></Link>
       </div>
       <div className="recentSessionGrid">
         {sessions.map((session) => (

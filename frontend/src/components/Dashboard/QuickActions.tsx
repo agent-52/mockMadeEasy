@@ -2,12 +2,12 @@ import { Link } from "react-router";
 
 export function QuickActions() {
   return (
-    <section className="flex justifyB gap4 alignC color2 ">
+    <section className="dashboard-quick-actions">
      
-        <Link to="/" className="hoverEffect">Practice Frontend interview</Link>
-        <Link to="/" className="hoverEffect">Practice Backend interview</Link>
-        <Link to="/" className="hoverEffect">Practice DSA</Link>
-        <Link to="/" className="hoverEffect">View feedback history</Link>
+        <Link to="/interview/setup">Practice Frontend interview <span>-&gt;</span></Link>
+        <Link to="/interview/setup">Practice Backend interview <span>-&gt;</span></Link>
+        <Link to="/interview/setup">Practice DSA <span>-&gt;</span></Link>
+        <Link to="/past-sessions">View feedback history <span>-&gt;</span></Link>
       
     </section>
   );

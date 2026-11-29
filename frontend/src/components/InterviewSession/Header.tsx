@@ -1,52 +1,29 @@
-import { Clock, Timer } from "lucide-react";
-import { Button, ButtonWithImage } from "../Button";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { interviewStore } from "../../store/interview.store";
+
 export const InterviewHeader: React.FC<{
   interviewType: string;
   stackLabel: string;
   difficulty: string;
   interviewId: number;
   onExit: () => void;
-}> = ({
-  interviewType,
-  stackLabel,
-  difficulty,
-  
-}) => {
-    const answeredCount = interviewStore((s:any) => s.answeredCount)
-    const totalCount = interviewStore((s:any) => s.totalQuestions)
-  
-  function getTime(){
-    const date = new Date()
-    const minutes = date.getMinutes()
-    const seconds = date.getSeconds()
-    return {minutes, seconds}
-  }
-  useEffect(() =>{
-    const time = getTime()
-    console.log(time.minutes, time.seconds)
-  },[])
-  
-  return (
-    <div className="session-header header alignC padY2 flex justifyB padX2 fM">
-      <div className="flex gap1">
-        <div className="fM">{interviewType} - </div>
-        <div className="fM color4">{stackLabel}</div>
-        
-      </div>
+  isHidden: boolean;
+  onToggleHidden: () => void;
+}> = ({ interviewType, stackLabel, difficulty, interviewId, onExit, isHidden, onToggleHidden }) => {
+  const answeredCount = interviewStore((s: any) => s.answeredCount);
+  const totalCount = interviewStore((s: any) => s.totalQuestions);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-      <div>
-        Question <span className="color4">{answeredCount}</span> of {totalCount}
-      </div>
+  useEffect(() => {
+    const started = Date.now();
+    const timer = window.setInterval(() => setElapsedSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [interviewId]);
 
-      <div className="flex gap2">
-        <Button onClickFn={() => {}} text={difficulty} paddingX={16} paddingY={5} className="btn-secondary" disabled={false}/>
-        <div className="clock-wrapper flex alignC">
-          <div className="feature-icon"><Timer/></div>
-          <div className="color2 fS">time</div>
-        </div>
-      </div>
-    </div>
-  );
+  const time = `${String(Math.floor(elapsedSeconds / 60)).padStart(2, "0")}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
+  return <header className="session-topbar">
+    <div className="session-topbar__brand"><span><img src="/images/logo.png" alt="" /></span><strong>MockMadeEasy</strong><small>LIVE SESSION</small></div>
+    <div className="session-topbar__context">{interviewType} · {stackLabel} <span>{difficulty}</span> <span>Question {Math.min(answeredCount + 1, totalCount || 1)} of {totalCount || "—"}</span> <span>Elapsed {time}</span></div>
+    <div className="session-topbar__actions"><button type="button" onClick={onToggleHidden}>{isHidden ? "SHOW" : "HIDE"}</button><button type="button" onClick={onExit}>EXIT</button></div>
+  </header>;
 };

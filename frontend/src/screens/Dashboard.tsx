@@ -13,7 +13,8 @@ export function Dashboard() {
 
   const {data,
     isLoading,
-    isError
+    isError,
+    refetch
   } = useQuery({
     queryKey: ["dashboard-overview"],
     queryFn: () => getDashboardOverview(),
@@ -21,13 +22,13 @@ export function Dashboard() {
   })
 
   if (isLoading) {
-    return <div>Generating your Dashboard report...</div>
+    return <main className="dashboard dashboard-state" role="status"><span className="loading-spinner" />Loading your dashboard…</main>
   }
   if (isError) {
-    return <div>Failed to load Dashboard details </div>
+    return <main className="dashboard dashboard-state"><h1>We couldn’t load your dashboard</h1><p>Your interview data is safe. Try loading it again.</p><button type="button" className="dashboard-retry" onClick={() => void refetch()}>Try again</button></main>
   }
   if(!data){
-    return <div>No details found</div>
+    return <main className="dashboard dashboard-state"><h1>Your practice dashboard</h1><p>Start an interview to begin building your progress overview.</p></main>
   }
 
 

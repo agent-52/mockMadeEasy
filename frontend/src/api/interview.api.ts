@@ -1,4 +1,3 @@
-import { data } from "react-router"
 import { apiClient } from "./apiClient"
 
 
@@ -39,7 +38,6 @@ export type SubjectResponse = {
 
 export const fetchCurrentQuestion = async (interviewId:number) => {
     const response = await apiClient.get(`/api/interview/${interviewId}/question`)
-    console.log(data)
     return response.data
 }
 
@@ -75,7 +73,6 @@ export const createInterview = async (payload:CreationPayload) => {
 
 export const getSubjects = async () => {
     const response = await apiClient.get("/api/setup/subjects")
-    console.log(response.data)
     return response.data
 }
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
+import { authStore } from "../../store/auth.store";
 const NAV_LINKS = [
   { label: "Features", href: "#features" },
   { label: "How It Works", href: "#how-it-works" },
@@ -9,6 +10,7 @@ const NAV_LINKS = [
 ];
 
 export default function Navbar() {
+  const isAuthenticated = authStore((s: any) => s.isAuthenticated);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -25,27 +27,7 @@ export default function Navbar() {
         {/* Logo */}
         <a href="#" className="navbar-brand" style={{ textDecoration: "none" }}>
           <div className="navbar-logo-icon">
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-              <circle cx="5" cy="8" r="2.5" fill="#000" />
-              <circle cx="11" cy="5" r="2" fill="#000" />
-              <circle cx="11" cy="11" r="2" fill="#000" />
-              <line
-                x1="7.5"
-                y1="8"
-                x2="9"
-                y2="5"
-                stroke="#000"
-                strokeWidth="1.2"
-              />
-              <line
-                x1="7.5"
-                y1="8"
-                x2="9"
-                y2="11"
-                stroke="#000"
-                strokeWidth="1.2"
-              />
-            </svg>
+            <img src="/images/logo.png" alt="" />
           </div>
           <span className="navbar-brand-name">MockMadeEasy</span>
         </a>
@@ -61,12 +43,10 @@ export default function Navbar() {
 
         {/* Right actions */}
         <div className="navbar-actions">
-          <Link to="/auth">
-            <button className="btn-nav-login">Login</button>
-          </Link>
-          <Link to="/auth">
-            <button className="btn-nav-start">Get Started</button>
-          </Link>
+          {isAuthenticated ? <Link to="/dashboard"><button className="btn-nav-start">Go to Dashboard</button></Link> : <>
+            <Link to="/auth"><button className="btn-nav-login">Login</button></Link>
+            <Link to="/auth"><button className="btn-nav-start">Get Started</button></Link>
+          </>}
 
           {/* Hamburger — visible on mobile via CSS media query */}
           <button
@@ -122,12 +102,10 @@ export default function Navbar() {
             ))}
           </div>
           <div className="navbar-mobile-ctas">
-            <Link to="/auth">
-              <button className="btn-nav-login">Login</button>
-            </Link>
-            <Link to="/auth">
-              <button className="btn-nav-start">Get Started</button>
-            </Link>
+            {isAuthenticated ? <Link to="/dashboard"><button className="btn-nav-start">Go to Dashboard</button></Link> : <>
+              <Link to="/auth"><button className="btn-nav-login">Login</button></Link>
+              <Link to="/auth"><button className="btn-nav-start">Get Started</button></Link>
+            </>}
           </div>
         </div>
       )}

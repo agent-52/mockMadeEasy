@@ -1,123 +1,54 @@
-
-import { Filter } from "lucide-react"
-import { SessionCard } from "../components/SessionCard"
-import "../styles/pastSession.css"
-import { useState } from "react"
+import { Filter } from "lucide-react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { SessionCard } from "../components/SessionCard";
+import { getPastSessions } from "../api/session.api";
+import "../styles/pastSession.css";
 
 export const PastSessionsPage: React.FC = () => {
-  const [query, setQuery] = useState("")
-  const sessions = [
-    {
-      id: "1",
-      role: "Frontend",
-      stack: "React",
-      difficulty: "Medium",
-      mode: "Mixed",
-      score: 7.8,
-      duration: 32,
-      topics: ["Hooks", "Performance", "Context"],
-      date: "3 days ago",
-      performance: "Strong"
-    },
-    {
-      id: "2",
-      role: "Backend",
-      stack: "Node",
-      difficulty: "Hard",
-      mode: "Theory",
-      score: 6.2,
-      duration: 28,
-      topics: ["JWT", "Scaling", "DB Design"],
-      date: "1 week ago",
-      performance: "Moderate"
-    }
-  ]
+  const [query, setQuery] = useState("");
+  const [roleType, setRoleType] = useState("");
+  const [difficulty, setDifficulty] = useState("");
+  const [daysRange, setDaysRange] = useState("");
+  const [sortByScore, setSortByScore] = useState("");
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["past-sessions", roleType, difficulty, daysRange, sortByScore, page],
+    queryFn: () => getPastSessions({
+      roleType: roleType || undefined,
+      difficulty: difficulty || undefined,
+      daysRange: daysRange ? Number(daysRange) : undefined,
+      sortByScore: (sortByScore || undefined) as "asc" | "desc" | undefined,
+      page,
+      limit: 10,
+    }),
+    staleTime: 60_000,
+  });
 
-  function handleChange(event: { target: { value: any } }){
-    const value = event.target.value;
-    setQuery(value)
-  }
+  const sessions = (data?.sessions || []).filter((session: any) => {
+    const search = query.trim().toLowerCase();
+    return !search || [session.roleType, ...session.subjects, ...session.topics].join(" ").toLowerCase().includes(search);
+  });
 
-  return (
-    <div className="past-page container flexC gap4">
-
-      {/* Header */}
-      <div className="flex justifyB alignC padY4">
-        <div>
-          <h1 className="fL">Past Sessions</h1>
-          <p className="color2 fS">
-            Review and analyze your previous interview performances.
-          </p>
-        </div>
-
-        <div className="flex gap2">
-          <div className="icon-container1 flex borderM bg3 alignC justifyC bR6"><Filter color="#898989" size={20}/></div>
-          <select name="filter" id="filter" className="bg2">
-            <option value="Newest First">Newest First</option>
-            <option value="Oldest First">Oldest First</option>
-            <option value="Hight to Low">Score: High to Low</option>
-            <option value="Low to High">Score: Low to High</option>
-          </select>
-        </div>
+  return <div className="past-page container flexC gap4">
+    <div className="flex justifyB alignC padY4">
+      <div><h1 className="fL">Past Sessions</h1><p className="color2 fS">Review and analyze your previous interview performances.</p></div>
+      <div className="flex gap2">
+        <div className="icon-container1 flex borderM bg3 alignC justifyC bR6"><Filter color="#898989" size={20} /></div>
+        <select aria-label="Sort sessions" value={sortByScore} onChange={(event) => { setSortByScore(event.target.value); setPage(1); }} className="bg2">
+          <option value="">Newest First</option><option value="desc">Score: High to Low</option><option value="asc">Score: Low to High</option>
+        </select>
       </div>
-
-      {/* Filters */}
-      <div className="filters-bar flex justifyB padYB3 borderB">
-        <div className="flexWrap gap3">
-          <select name="role" id="role" className="bg2">
-            <option value="All Roles">All Roles</option>
-            <option value="Frontend">Frontend</option>
-            <option value="Backend">Backend</option>
-            <option value="Fullstack">Fullstack</option>
-            <option value="Dsa">Dsa</option>
-          </select>
-          <select name="stack" id="stack" className="bg2">
-            <option value="All Stacks">All Stacks</option>
-            <option value="React">React</option>
-            <option value="Node">Node js</option>
-            <option value="Java">Java</option>
-            <option value="Python">Python</option>
-            <option value="Angular">Angular</option>
-          </select>
-          <select name="difficulty" id="difficulty" className="bg2">
-            <option value="All Levels">All Levels</option>
-            <option value="Easy">Easy</option>
-            <option value="Medium">Medium</option>
-            <option value="High">High</option>
-          </select>
-          <select name="interviewType" id="interviewType" className="bg2">
-            <option value="All types">All Modes</option>
-            <option value="Theory">Theory</option>
-            <option value="Coding">Coding</option>
-            <option value="Mixed">Mixed</option>
-          </select>
-          <select name="time" id="time" className="bg2">
-            <option value="All Time">All Time</option>
-            <option value="7Days">Last 7 Days</option>
-            <option value="30Days">Last 30 Days</option>
-            <option value="90Days">Last 90 Days</option>
-          </select>
-        </div>
-        <div className="pastSearchWrapper">
-          <input
-            type="text"
-            id="header-search"
-            placeholder="Search..."
-            name="s"
-            value={query}
-            onChange={handleChange}
-            className="input"
-          />
-        </div>
-      </div>
-
-      {/* Sessions */}
-      <div className="flexC gap4">
-        {sessions.map(session => (
-          <SessionCard key={session.id} session={session}/>
-        ))}
-      </div>
-
     </div>
-  )
-}
+    <div className="filters-bar flex justifyB padYB3 borderB">
+      <div className="flexWrap gap3">
+        <select aria-label="Role" value={roleType} onChange={(event) => { setRoleType(event.target.value); setPage(1); }} className="bg2"><option value="">All Roles</option><option value="frontend">Frontend</option><option value="backend">Backend</option><option value="fullstack">Fullstack</option><option value="dsa">DSA</option></select>
+        <select aria-label="Difficulty" value={difficulty} onChange={(event) => { setDifficulty(event.target.value); setPage(1); }} className="bg2"><option value="">All Levels</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+        <select aria-label="Date range" value={daysRange} onChange={(event) => { setDaysRange(event.target.value); setPage(1); }} className="bg2"><option value="">All Time</option><option value="7">Last 7 Days</option><option value="30">Last 30 Days</option><option value="90">Last 90 Days</option></select>
+      </div>
+      <div className="pastSearchWrapper"><input type="text" placeholder="Search sessions..." value={query} onChange={(event) => setQuery(event.target.value)} className="input" /></div>
+    </div>
+    {isLoading ? <div role="status"><span className="loading-spinner" />Loading past sessions...</div> : isError ? <div role="alert">Could not load past sessions.</div> : sessions.length ? <div className="flexC gap4">{sessions.map((session: any) => <SessionCard key={session.interviewId} session={session} />)}</div> : <div className="color2">No sessions match these filters.</div>}
+    {!!data?.pagination?.totalPages && data.pagination.totalPages > 1 && <div className="flex alignC justifyC gap3"><button className="btn-secondary padX3 padY1" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><span>Page {page} of {data.pagination.totalPages}</span><button className="btn-secondary padX3 padY1" disabled={page >= data.pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next</button></div>}
+  </div>;
+};

@@ -1,30 +1,11 @@
-export const QuestionHeader = () => {
-  return (
-    <div className="card dark-card pad5">
-
-      <div className="flex alignC justifyB">
-
-        <div>
-          <span className="badge medium">Medium</span>
-          <span className="badge topic">JavaScript</span>
-        </div>
-
-        <div className="status correct">Correct</div>
-      </div>
-
-      <h2 className="question-title">
-        Explain the concept of closure in JavaScript and provide a practical use case.
-      </h2>
-
-      <div className="flex alignC gap4">
-        <span>2m 10s</span>
-        <span>Score: 8/10</span>
-      </div>
-
-      <div className="progress-bar">
-        <div className="progress-fill w80"></div>
-      </div>
-
+export const QuestionHeader = ({ question, index, total }: { question: any; index: number; total: number }) => (
+  <div className="card dark-card pad5">
+    <div className="flex alignC justifyB">
+      <div><span className={`badge ${question.difficulty}`}>{question.difficulty}</span>{question.topics?.map((topic: string) => <span key={topic} className="badge topic">{topic}</span>)}</div>
+      <div className={`status ${question.skipped ? "" : question.isCorrect || question.passed ? "correct" : ""}`}>{question.skipped ? "Skipped" : question.isCorrect || question.passed ? "Correct" : "Reviewed"}</div>
     </div>
-  );
-};
+    <h2 className="question-title">{question.title}</h2>
+    {question.description && <p>{question.description}</p>}
+    <div className="flex alignC gap4"><span>Question {index + 1} of {total}</span><span>{question.timeTaken ?? 0}s</span>{question.score != null && <span>Score: {question.score}/10</span>}</div>
+  </div>
+);

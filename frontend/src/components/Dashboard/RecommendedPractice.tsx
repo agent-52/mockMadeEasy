@@ -19,13 +19,14 @@ const topicIconMap: Record<string, JSX.Element> = {
 
 
 export function RecommendedPractice({recommendations}:any) {
-  
+  const items = Array.isArray(recommendations) ? recommendations : [];
 
   return (
-    <section className="flexC gap3 padY5">
-    <h3 className="fL">Recommended practice</h3>
-    <div className="recommended-grid gap3">
-      {recommendations.map((rec:any, i:number) => (
+    <section className="dashboard-section">
+    <div className="dashboard-section__heading"><div><p>KEEP BUILDING MOMENTUM</p><h3>Recommended practice</h3></div></div>
+    {items.length === 0 ? <div className="dashboard-empty-state"><span className="dashboard-empty-state__icon"><Brain size={19} /></span><div><strong>Your practice plan will appear here</strong><p>Complete an interview to get recommendations tailored to your strengths and growth areas.</p></div></div> : null}
+    <div className="recommended-grid">
+      {items.map((rec:any, i:number) => (
         <RecommendationCard key={i} {...rec} />
       ))}
     </div>
@@ -34,7 +35,7 @@ export function RecommendedPractice({recommendations}:any) {
 }
 export function RecommendationCard({ subject, subjectId, topics, reason }:{ subject:string, subjectId:number, topics:{topic:string, topicId: number}[], reason:string }) {
   return (
-    <Link to="/" className="practiceCard">
+    <Link to="/interview/setup" className="practiceCard">
         <div className="bg1 visual padY5 flex alignC justifyC roundTop">
             {topicIconMap[subject.toLowerCase()]}
         </div>

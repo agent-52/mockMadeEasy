@@ -12,11 +12,9 @@ const OAuthCallback = () => {
     const authenticate = async () => {
       try {
         const response = await apiClient.get("/api/auth/me");
-        console.log(response.data);
         if (response.data.success == true) {
           setIsAuthenticated(true);
           setIsChecking(false);
-          console.log(response.data);
           navigate("/dashboard", {
             replace: true,
           });
@@ -26,6 +24,8 @@ const OAuthCallback = () => {
           });
         }
       } catch {
+        setIsAuthenticated(false);
+        setIsChecking(false);
         navigate("/auth", {
           replace: true,
         });

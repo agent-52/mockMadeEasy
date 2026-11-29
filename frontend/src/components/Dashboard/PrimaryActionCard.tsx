@@ -6,8 +6,8 @@ export function PrimaryActionCard({primaryAction}:{primaryAction:{hasOngoingSess
   const navigate = useNavigate()
 
   return (
-    <section className="flexC alignC gap3 padY5">
-      <div className="flexC alignC">
+    <section className="dashboard-hero">
+      <div className="dashboard-hero__copy">
         <h2 className="fXL">Start your next interview</h2>
         <p className="textSecondary">
             Pick an interview type and practice explaining your answers with clarity and confidence.
