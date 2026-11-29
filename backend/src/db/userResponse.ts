@@ -1,41 +1,26 @@
 import { Language } from "@prisma/client";
-import { prisma } from "./db";
-import { findNextQuestionOrder } from "./interviewProgress";
 
-async function createUserResponse(tx:any, interviewQuestionId:number, response: string, interviewId:number, language?:Language) {
-    try {
-        const result  = await tx.userResponse.findFirst({
-            where:{
-                interviewQuestionId
-            }
-        })
-        if(result){
-            throw new Error("ALREADY_ANSWERED")
-        }
-    } catch(error){
-        console.log("uer response creation failed"+error)
-    }
-    try {
-        const result = await findNextQuestionOrder(tx, interviewId)
-        if(result == null){
-            throw new Error("INTERVIEW_COMPLETED")
-        }
-    } catch (error) {
-        console.log("uer response creation failed"+error)
-    }
-    try {
+async function createUserResponse(
+    tx: any,
+    interviewQuestionId: number,
+    response: string,
+    language?: Language
+) {
+    const existing = await tx.userResponse.findUnique({
+        where: { interviewQuestionId },
+        select: { id: true }
+    });
+    if (existing) throw new Error("ALREADY_ANSWERED");
 
-        const result = await tx.userResponse.create({
-            data:{
-                response,
-                interviewQuestionId,
-                ...(language && {language})
-            }
-        })
-        return result
-    } catch (error) {
-        console.log("uer response creation failed"+error)
-    }
+    // Let database failures propagate so the enclosing transaction rolls back
+    // instead of continuing as if a response had been saved.
+    return tx.userResponse.create({
+        data: {
+            response,
+            interviewQuestionId,
+            ...(language && { language })
+        }
+    });
 }
 
-export {createUserResponse}
+export { createUserResponse };

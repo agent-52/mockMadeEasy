@@ -364,25 +364,13 @@ interviewRouter.post("/:interviewId/answer",auth, ownershipCheck,questionIntervi
                     }
                 })  
             }else{
-                const result = await createUserResponse(tx, interviewQuestionId, response, interviewId, language)
+                await createUserResponse(tx, interviewQuestionId, response, language)
                 await tx.interviewQuestion.update({
                     where: { id: interviewQuestionId },
                     data: {
                 timeTaken: Number.isFinite(Number(timeTaken)) ? Math.max(0, Math.round(Number(timeTaken))) : 0
                     }
                 })
-                if(result == "already asnwered"){
-                    // return res.status(409).json({
-                    //     message: "question alredy answered"
-                    // })
-                    throw new Error("AlREADY_ANSWERED")
-                }
-                if(result == "Interview completed"){
-                    // return res.status(422).json({
-                    //     message : "interview already completed"
-                    // })
-                    throw new Error("INTERVIEW_COMPLETED")
-                }
             }
 
             const answeredQuestions = await countAnsweredQuestions(tx, interviewId)
@@ -425,7 +413,7 @@ interviewRouter.post("/:interviewId/answer",auth, ownershipCheck,questionIntervi
                 totalQuestions,
                 phase
             }
-        })
+        }, { maxWait: 10000, timeout: 15000 })
 
         const transitionText = generateTransition("movingNext")
         
@@ -439,7 +427,7 @@ interviewRouter.post("/:interviewId/answer",auth, ownershipCheck,questionIntervi
         return res.status(200).json({...txResult, transition:{text:transitionText, audioUrl:transitionAudioUrl},nextQuestionAudioUrl, questionAudioUrl:nextQuestionAudioUrl})
         
     } catch (error:any) {
-        if(error.message == "AlREADY_ANSWERED"){
+        if(error.message == "ALREADY_ANSWERED" || error.code === "P2002"){
             return res.status(409).json({ message: "question already answered" })
         }
         if (error.message === "INTERVIEW_COMPLETED") {
