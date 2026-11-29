@@ -1,5 +1,5 @@
 import z, { json, promise } from "zod"
-import { groq } from "./gorqClient"
+import { groq, GROQ_EVALUATION_MODEL } from "./gorqClient"
 import { delay, extractJSON } from "./evaluateQuestionService"
 
 type TopicBreakdownInput = {
@@ -34,6 +34,7 @@ export type EvaluateInterviewInput = {
 }
 
 export type EvaluateInterviewOutput = {
+  generatedByAi: boolean
   communicationClarity: string
   conceptDepth: string
   logicalThinking: string
@@ -128,10 +129,11 @@ function userPrompt(input:EvaluateInterviewInput){
 
 function buildFallBackResponse(input:EvaluateInterviewInput):EvaluateInterviewOutput{
     return {
-    communicationClarity: "Overall performance summary unavailable.",
-    conceptDepth: "Detailed evaluation unavailable.",
-    logicalThinking: "Detailed evaluation unavailable.",
-    confidenceLevel: "Detailed evaluation unavailable.",
+    generatedByAi: false,
+    communicationClarity: input.avgScores.clarity >= 7 ? "Your rubric scores indicate that your responses were generally clear." : "Your rubric scores suggest practicing shorter, more clearly structured explanations.",
+    conceptDepth: input.avgScores.conceptDepth >= 7 ? "Your rubric scores show a solid understanding of the concepts covered." : "Review the underlying concepts and add more detail to support your answers.",
+    logicalThinking: input.avgScores.logicalThinking >= 7 ? "Your rubric scores show a consistent problem-solving approach." : "Practice explaining your reasoning step by step before giving a conclusion.",
+    confidenceLevel: input.avgScores.confidence >= 7 ? "Your responses came across as confident according to the interview rubric." : "Practice stating your approach confidently, even when you are working through uncertainty.",
     codeStructure: null,
     strengths: input.strengths.slice(0,4),
     areasToImprove: input.areasToImprove.slice(0,4),
@@ -157,9 +159,9 @@ async function evaluateInterviewService_ai(input:EvaluateInterviewInput):Promise
                         content:userPrompt(input)
                     }
                 ],
-                model:"llama-3.3-70b-versatile",
+                model:GROQ_EVALUATION_MODEL,
                 temperature:0.2,
-                max_tokens:1500,
+                max_completion_tokens:3000,
                 response_format:{type:"json_object"}
             })
 
@@ -175,6 +177,7 @@ async function evaluateInterviewService_ai(input:EvaluateInterviewInput):Promise
             }
 
             const responseObject = {
+                generatedByAi: true,
                 communicationClarity: parsed.data.communicationClarity,
                 conceptDepth: parsed.data.conceptDepth,
                 logicalThinking: parsed.data.logicalThinking,

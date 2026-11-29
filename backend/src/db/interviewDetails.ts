@@ -60,6 +60,19 @@ async function findInterviewReviewDetails(interviewId:number, statsCardId:number
             questionId:true,
             order:true,
             timeTaken:true,
+            clarityScore:true,
+            conceptDepthScore:true,
+            logicalThinkingScore:true,
+            confidenceScore:true,
+            overallScore:true,
+            correctnessScore:true,
+            codeQualityScore:true,
+            problemSolvingScore:true,
+            idealAnswer:true,
+            gapAnalysis:true,
+            aiFeedback:true,
+            strengths:true,
+            areasToImprove:true,
             interview:{
                 select:{
                     id:true,
@@ -104,6 +117,7 @@ async function findInterviewReviewDetails(interviewId:number, statsCardId:number
                 select:{
                     response:true,
                     attemptedAt:true,
+                    language:true,
                 }
             },
         },

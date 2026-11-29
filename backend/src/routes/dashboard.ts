@@ -62,8 +62,8 @@ dashboardRouter.get("/overview",auth, async (req, res)=>{
 
         //stat overview logic
         let completedInterviewsCount = 0
-        let primarySubject;
-        let avgClarityScore;
+        let primarySubject: string | null = null;
+        let avgClarityScore: number | null = null;
         let weakArea:{topic:string, topicId:number} |null = null;
 
         const completedInterviews = await findCompletedInterviews(userId)

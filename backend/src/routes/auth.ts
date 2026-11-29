@@ -90,12 +90,12 @@ authRouter.post("/login", verifyInput, async(req, res) =>{
         res.cookie("token", token, {
             httpOnly:true,
             secure: DEPLOYMENT_STATUS == "production"?true:false,
-            sameSite: "none"
+            sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
         })
         res.cookie("refreshToken", refreshToken, {
             httpOnly: true,
             secure: DEPLOYMENT_STATUS == "production"?true:false,
-            sameSite: "none"
+            sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
         })
         return res.status(200).json({
             message: "user successfuly signed in"
@@ -167,12 +167,12 @@ authRouter.get("/refresh", async(req, res) =>{
     res.cookie("token", txResult.accessToken, {
         httpOnly: true,
         secure: DEPLOYMENT_STATUS == "production"?true:false,
-        sameSite: "none"
+        sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
     })
     res.cookie("refreshToken", txResult.newRefreshToken, {
         httpOnly: true,
         secure: DEPLOYMENT_STATUS == "production"?true:false,
-        sameSite: "none"
+        sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
     })
 
     return res.status(200).json({
@@ -206,7 +206,7 @@ authRouter.post('/logout', async(req, res) =>{
        res.clearCookie("refreshToken",{
         httpOnly: true,
         secure: DEPLOYMENT_STATUS == "production"?true:false,
-        sameSite: "none"
+        sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
     })
        return res.status(200).json({
         message:"logged out successfuly"

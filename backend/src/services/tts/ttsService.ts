@@ -15,12 +15,12 @@ async function getOrCreateAudio(text:string) :Promise<string | null>{
         const ttsLink = await findAudioLink(textHash )
         if(ttsLink != null){
             audioLink = ttsLink
-            console.log("audioLinkFound:-", audioLink)
             return audioLink
         }
         
     } catch (error) {
-        throw new Error("tts search query failed")
+        // A cache read failure should not prevent generating a new question clip.
+        console.error("TTS cache lookup failed; generating audio instead.", error)
     }
 
     //audio creation logic
@@ -31,10 +31,14 @@ async function getOrCreateAudio(text:string) :Promise<string | null>{
         const audioUrl = await uploadAudio(audioBuffer, textHash)
         
         //save it to db
-        if(audioUrl){
-            await createTtsEntry(textHash, text, audioUrl)
+        if (audioUrl) {
+            try {
+                await createTtsEntry(textHash, text, audioUrl)
+            } catch (error) {
+                // Keep the generated URL usable even if caching is temporarily unavailable.
+                console.error("TTS cache write failed.", error)
+            }
         }
-        console.log(audioUrl)
         return audioUrl
     } catch (error) {
         console.log("the error on the tts logic is:- ", error)

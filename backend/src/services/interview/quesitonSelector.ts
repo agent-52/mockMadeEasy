@@ -20,7 +20,6 @@ export function selectQuestions({availabelQuestions,
   let globalTheoryRemaining = questionCount - globalCodingRemaining
 
   const perSubject = Math.floor(questionCount / subjects.length)
-  let remainder = questionCount % subjects.length
 
   let selected: any[] = []
 
@@ -55,13 +54,13 @@ export function selectQuestions({availabelQuestions,
   }
 
   // Handle remainder
-  if (remainder > 0) {
+  if (selected.length < questionCount) {
     const remainingPool = availabelQuestions.filter(
       q => !selected.includes(q)
     )
 
     const shuffledRemaining = seededShuffle(remainingPool, seed + "remainder")
-    selected.push(...shuffledRemaining.slice(0, remainder))
+    selected.push(...shuffledRemaining.slice(0, questionCount - selected.length))
   }
 
   // Final shuffle

@@ -75,12 +75,15 @@ async function  updateTotalCorrect(tx:Prisma.TransactionClient, statsCardId:numb
 }
 
 async function updateAccuracy(tx:Prisma.TransactionClient, statsCardId:number, accuracy:number) {
+    const safeAccuracy = Number.isFinite(accuracy)
+        ? Math.max(0, Math.min(100, accuracy))
+        : 0
     await tx.statsCard.update({
         where:{
             id:statsCardId
         },
         data:{
-            accuracy: accuracy
+            accuracy: safeAccuracy
         }
     })
 }

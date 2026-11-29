@@ -44,5 +44,5 @@
     "moduleDetection": "force",
     "skipLibCheck": true,
   },
-  "exclude": ["prisma","prisma.config.ts"]
+  "exclude": ["prisma", "prisma.config.ts", "dist"]
 }

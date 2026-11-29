@@ -1,5 +1,5 @@
 import { Difficulty } from "@prisma/client";
-import { groq } from "./gorqClient";
+import { groq, GROQ_EVALUATION_MODEL } from "./gorqClient";
 import z from "zod";
 
 
@@ -207,9 +207,9 @@ async function evaluateQuestionServiec_ai(input:EvaluateQuestionInput):Promise<E
                         content: generateUserPrompt(input.questionText, input.userAnswer, input.userTimeSeconds, input.averageTimeSeconds)
                     }
                 ],
-                model:"llama-3.3-70b-versatile",
+                model:GROQ_EVALUATION_MODEL,
                 temperature: 0.2,
-                max_tokens:1500,
+                max_completion_tokens:3000,
                 response_format:{type:"json_object"}
             })
 

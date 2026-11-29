@@ -75,13 +75,14 @@ async function findInterviewSummaryBase(interviewId:number) {
 }
 
 async function updateInterviewSummary(interviewId:number,aiOutput:EvaluateInterviewOutput) {
+    const { generatedByAi, ...summaryFields } = aiOutput
     const response = await prisma.interview.update({
         where:{
             id: interviewId
         },
         data:{
-            ...aiOutput,
-            aiSummaryGenerated:true
+            ...summaryFields,
+            aiSummaryGenerated: generatedByAi
         }
     })
     return response

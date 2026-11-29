@@ -13,12 +13,11 @@ import { prisma } from "../db/db";
 import { createStatCardDetail, findStatsCardDetailId } from "../db/statCardDetailQueries";
 import { error } from "node:console";
 import { statCardExists } from "../middlewares/statCardExists";
-import { evaluateCodingResponse, evaluateResponse } from "../db/responseEvaluation";
+import { evaluateCodingResponse, evaluateResponse, persistCodingResponseEvaluation, persistResponseEvaluation } from "../db/responseEvaluation";
 import { createCodeExecutionPlaceholder } from "../db/placeHolderCreationQuery";
 import { followUpsToThisInterview } from "../db/followUpQuestionsQuery";
 import { findInterviewPhase, findInterviewPhaseT, updateInterviewPhaseTo, updateLastPhaseTo } from "../db/interviewPhaseQuery";
 import { checkIfAllFollowUpAnswered } from "../middlewares/checkIfAllFollowUpAnswered";
-import { findInterviewQuestionId } from "../db/interviewQuestionQueries";
 import { checkInterviewCompletion } from "../middlewares/checkInterviewCompletion";
 import { findCodingQuestions, findCodingStatus } from "../db/codingQuesionQueries";
 import { checkIsSkipped } from "../middlewares/checkIsSkipped";
@@ -28,7 +27,6 @@ import { findInterviewSummaryBase, updateInterviewSummary } from "../db/intervie
 import crypto from "crypto"
 import { findAudioLink } from "../db/ttsQueries";
 import { EvaluateInterviewInput, evaluateInterviewService_ai} from "../services/ai/evaluateInterviewService_ai";
-import { getAllTestCases } from "../db/testCasesQueries/getTestCases";
 import fs from 'fs';
 import { mkdtemp, writeFile } from "node:fs";
 import { join } from "node:path";
@@ -70,7 +68,7 @@ interviewRouter.post("/preview", auth, async(req, res) =>{
     const includeIntro = reqBody.includeIntro
     const questionCount = reqBody.questionCount
 
-    if(!reqBody.subjects || reqBody.subjects.length == 0 || !reqBody.difficulty || reqBody.questionCount <= 0){
+    if(!Array.isArray(reqBody.subjects) || reqBody.subjects.length == 0 || reqBody.subjects.some((subject) => !Object.values(SubjectType).includes(subject)) || !reqBody.difficulty || !Number.isInteger(reqBody.questionCount) || reqBody.questionCount <= 0 || !Object.values(InterviewRole).includes(roleType)){
         return res.status(400).json({
             message:"invalid inputs"
         })
@@ -176,10 +174,10 @@ interviewRouter.post("/", auth, async(req, res) =>{
     }
     const {roleType, subjects, difficulty, topicIds, includeIntro, questionCount, seed} = req.body;
 
-    //validate subject array not empty
-    if(subjects.length == 0){
+    // Validate values before asking Prisma to select questions.
+    if(!Array.isArray(subjects) || subjects.length == 0 || subjects.some((subject: string) => !Object.values(SubjectType).includes(subject as SubjectType)) || !Number.isInteger(questionCount) || questionCount <= 0 || !Object.values(InterviewRole).includes(roleType) || !Object.values(Difficulty).includes(difficulty)){
         return res.status(400).json({
-            message:"subject array is empty"
+            message:"invalid interview inputs"
         })
     }
     //topic subject relation check
@@ -192,6 +190,9 @@ interviewRouter.post("/", auth, async(req, res) =>{
 
     try {
         const availabelQuestions = await findAvailableQuestions(difficulty, subjects, topicIds)
+        if (availabelQuestions.length < questionCount) {
+            return res.status(409).json({ message: "Not enough questions for this interview" })
+        }
         const selectedQuesitons = selectQuestions({
             availabelQuestions, subjects, questionCount, seed
         })
@@ -201,6 +202,7 @@ interviewRouter.post("/", auth, async(req, res) =>{
         return res.status(200).json({
             interviewId: interview.id,
             phase: interview.phase,
+            status: interview.status,
             staus: interview.status
         })
     } catch (error) {
@@ -301,6 +303,7 @@ interviewRouter.get("/:interviewId/question", auth, ownershipCheck, async(req,re
         return res.status(200).json({
             firstQuestion:{interviewQuestionId:firstQuestion?.id, ...firstQuestion?.question},
             firstQuestionAudioUrl,
+            questionAudioUrl: firstQuestionAudioUrl,
             transition:{
                 text:transitionText,
                 audioUrl:transitionAudioUrl
@@ -365,7 +368,7 @@ interviewRouter.post("/:interviewId/answer",auth, ownershipCheck,questionIntervi
                 await tx.interviewQuestion.update({
                     where: { id: interviewQuestionId },
                     data: {
-                        timeTaken
+                timeTaken: Number.isFinite(Number(timeTaken)) ? Math.max(0, Math.round(Number(timeTaken))) : 0
                     }
                 })
                 if(result == "already asnwered"){
@@ -428,12 +431,12 @@ interviewRouter.post("/:interviewId/answer",auth, ownershipCheck,questionIntervi
         
         const [transitionAudioUrl,  nextQuestionAudioUrl] = await Promise.all([
             getOrCreateAudio(transitionText),
-            txResult.nextQuestion.title
+            txResult.nextQuestion?.title
              ?getOrCreateAudio(txResult.nextQuestion.title)
              :Promise.resolve(null)
         ])
 
-        return res.status(200).json({...txResult, transition:{text:transitionText, audioUrl:transitionAudioUrl},nextQuestionAudioUrl})
+        return res.status(200).json({...txResult, transition:{text:transitionText, audioUrl:transitionAudioUrl},nextQuestionAudioUrl, questionAudioUrl:nextQuestionAudioUrl})
         
     } catch (error:any) {
         if(error.message == "AlREADY_ANSWERED"){
@@ -539,10 +542,18 @@ interviewRouter.get("/:interviewId/review", auth, ownershipCheck,statCardExists,
                         "response": q.response.response || null,
                         "attemptedAt": q.response.attemptedAt
                     },
-                    "idealAnswer": null,
-                    "gapAnalysis":null,
-                    "aiEvaluation":null,
-                    "score":null,
+                    "idealAnswer": q.idealAnswer,
+                    "gapAnalysis": q.gapAnalysis,
+                    "aiEvaluation": {
+                        clarity: q.clarityScore,
+                        conceptDepth: q.conceptDepthScore,
+                        logicalThinking: q.logicalThinkingScore,
+                        confidence: q.confidenceScore,
+                        feedback: q.aiFeedback,
+                        strengths: q.strengths,
+                        areasToImprove: q.areasToImprove
+                    },
+                    "score": q.overallScore,
                     "isCorrect":q.question.statsCardDetails[0]?.isCorrect,
                     "passed":q.question.statsCardDetails[0]?.codeExecutionResult?.passed,
                     "error":q.question.statsCardDetails[0]?.codeExecutionResult?.error
@@ -550,7 +561,8 @@ interviewRouter.get("/:interviewId/review", auth, ownershipCheck,statCardExists,
             ))
         })
     } catch (error) {
-        console.log("interview review route had eroor:- "+error)
+        console.error("interview review route failed:", error)
+        return res.status(500).json({ message: "Could not load interview review" })
     }
 
 })
@@ -655,11 +667,36 @@ interviewRouter.post("/:interviewId/evaluate",auth,ownershipCheck,statCardExists
     const previousPhase = interview.phase
     let nextPhase: InterviewPhase = previousPhase
 
+    // Run remote AI evaluations before opening an interactive transaction.
+    // The transaction should only persist results and advance the interview.
+    const preparedEvaluations = new Map<number, Awaited<ReturnType<typeof evaluateResponse>>>()
+    for (const question of interviewQuestions) {
+        if (question.question.type !== "theory") continue
+        const evaluation = await evaluateResponse(
+            question.id,
+            question.question.title,
+            question.question.difficulty,
+            question.timeTaken,
+            question.question.averageTime
+        )
+        preparedEvaluations.set(question.id, evaluation)
+    }
+
     const txResult = await prisma.$transaction(async (tx) =>{
+        const currentInterviewState = await tx.interview.findUnique({
+            where: { id: interviewId },
+            select: { phase: true, lastEvaluatedPhase: true }
+        })
+        if (!currentInterviewState || currentInterviewState.phase !== previousPhase || currentInterviewState.lastEvaluatedPhase === currentInterviewState.phase) {
+            return { alreadyEvaluated: true as const }
+        }
         const interviewQuestionIds = interviewQuestions.map((q) => ({interviewQuestionId:q.id, type:q.question.type, questionId:q.question.id, questionText:q.question.title, difficulty:q.question.difficulty, timeTaken:q.timeTaken, averageTime:q.question.averageTime}))
         for (const question of interviewQuestionIds) {
             if(question.type == "theory"){
-                await evaluateResponse(tx, question.interviewQuestionId,question.questionId, statsCardId, question.questionText, question.difficulty, question.timeTaken, question.averageTime)
+                const evaluation = preparedEvaluations.get(question.interviewQuestionId)
+                if (evaluation) {
+                    await persistResponseEvaluation(tx, question.interviewQuestionId, question.questionId, statsCardId, evaluation)
+                }
             }
             if(question.type == "coding"){
                 const statsCardDetailId = await findStatsCardDetailId(tx, statsCardId, question.questionId)
@@ -673,7 +710,12 @@ interviewRouter.post("/:interviewId/evaluate",auth,ownershipCheck,statCardExists
         //statcard updations
         const totalCorrect = await updateTotalCorrect(tx , statsCardId)
         const totalAttempted = await updateTotalAttempted(tx, interviewId, statsCardId)
-        const accuracy = (totalCorrect/totalAttempted)*100;
+        // No submitted responses yet means zero accuracy, not NaN. Prisma
+        // strips NaN from the update payload and then reports `accuracy` as
+        // missing, which used to fail the whole evaluation transaction.
+        const accuracy = totalAttempted > 0
+            ? (totalCorrect / totalAttempted) * 100
+            : 0;
         await updateAccuracy(tx, statsCardId, accuracy)
 
         await updateLastPhaseTo(tx, interview.phase, interviewId)
@@ -737,6 +779,7 @@ interviewRouter.post("/:interviewId/evaluate",auth,ownershipCheck,statCardExists
         }
 
         return{
+            alreadyEvaluated: false as const,
             interviewId,
             previousPhase:previousPhase,
             nextPhase:nextPhase,
@@ -745,7 +788,11 @@ interviewRouter.post("/:interviewId/evaluate",auth,ownershipCheck,statCardExists
 
         
     })
-    return res.status(200).json(txResult)
+    if (txResult.alreadyEvaluated) {
+        return res.status(409).json({ message: "Interview already evaluated" })
+    }
+    const { alreadyEvaluated: _alreadyEvaluated, ...evaluationResult } = txResult
+    return res.status(200).json(evaluationResult)
 
     
     
@@ -779,116 +826,112 @@ interviewRouter.post("/:interviewId/evaluate-code",auth,ownershipCheck,statCardE
         })
     }
 
-    //evaluation logic v1
-
-        //for making this route idempotent (means retry safe) we will skip any question whose error !== "Not evaluated yet" 
-    let codingEvaluated = false
+    // Run sandbox execution and AI grading before opening the transaction.
+    // These operations can take several seconds and must not hold a DB
+    // transaction open while waiting on external processes or providers.
     try {
-        const txResult = await prisma.$transaction(async (tx) =>{
+        const pendingQuestions = codingQuestions.filter((question) =>
+            question.question.statsCardDetails[0]?.codeExecutionResult?.error === "Not evaluated yet"
+        )
+        if (pendingQuestions.length === 0) {
+            return res.status(409).json({ message: "no coding questions pending for evaluation" })
+        }
 
-            // Guard check for : all place holders are not already been resloved
+        const preparedCodingResults: Array<{
+            questionId: number;
+            interviewQuestionId: number;
+            statsCardDetailId: number;
+            sandboxResult: SandBoxResponse;
+            aiResult: Awaited<ReturnType<typeof evaluateCodingResponse>>;
+        }> = []
+
+        for (const question of pendingQuestions) {
+            if (question.question.statsCardDetails.length !== 1) {
+                return res.status(409).json({ message: "invalid stats card detail state for a coding question" })
+            }
+            const detail = question.question.statsCardDetails[0]
+            if (!detail) {
+                return res.status(409).json({ message: "no stat card detail exists for one of the questions" })
+            }
+
+            const [testCases, userResponse] = await Promise.all([
+                prisma.testCase.findMany({ where: { questionId: question.questionId } }),
+                prisma.userResponse.findUnique({
+                    where: { interviewQuestionId: question.id },
+                    select: { response: true, language: true }
+                })
+            ])
+            if (userResponse?.response == null || userResponse.language == null) {
+                return res.status(409).json({ message: "user code response not found" })
+            }
+
+            const testCasesJson: Record<number, { input: string; expectedOutput: string }> = {}
+            testCases.forEach((testCase, index) => {
+                testCasesJson[index] = { input: testCase.input, expectedOutput: testCase.expectedOutput }
+            })
+
+            const sandboxResult = await runSandbox(userResponse.language, userResponse.response, testCasesJson)
+            const aiResult = await evaluateCodingResponse(
+                userResponse.response,
+                {
+                    passed: sandboxResult.passed,
+                    failedTestCases: sandboxResult.failedCount,
+                    totalTestCases: sandboxResult.totalCount,
+                    error: sandboxResult.error
+                },
+                question.question.title,
+                question.question.difficulty,
+                question.timeTaken,
+                question.question.averageTime
+            )
+            preparedCodingResults.push({
+                questionId: question.questionId,
+                interviewQuestionId: question.id,
+                statsCardDetailId: detail.id,
+                sandboxResult,
+                aiResult
+            })
+        }
+
+        const txResult = await prisma.$transaction(async (tx) => {
             const pending = await tx.statsCardDetail.findFirst({
                 where: {
                     statsCardId,
                     question: { type: "coding" },
-                    codeExecutionResult: {
-                        error: "Not evaluated yet"
-                    }
+                    codeExecutionResult: { error: "Not evaluated yet" }
                 }
             })
+            if (!pending) throw new Error("NO_PENDING_EVALUATION")
 
-            if (!pending) {
-                throw new Error("NO_PENDING_EVALUATION")
+            for (const result of preparedCodingResults) {
+                const updated = await tx.codeExecutionResult.updateMany({
+                    where: {
+                        statsCardDetailId: result.statsCardDetailId,
+                        error: "Not evaluated yet"
+                    },
+                    data: result.sandboxResult
+                })
+                if (updated.count === 0) throw new Error("NO_PENDING_EVALUATION")
+                await persistCodingResponseEvaluation(
+                    tx,
+                    result.interviewQuestionId,
+                    result.statsCardDetailId,
+                    result.aiResult
+                )
             }
-        
-            for(const question of codingQuestions){
-                
-                const statsCardDetail = question.question.statsCardDetails[0]
-                //ensureing that there is only on statcard detail unique to a statcardid and quesitonid
-                if (question.question.statsCardDetails.length !== 1) {
-                    throw new Error("INVALID_STATS_CARD_DETAIL_STATE")
-                }
 
-                if(!statsCardDetail){
-                    throw new Error("STAT_CARD_DETAIL_NOT_FOUND")
-                }
-
-                if(question.question.statsCardDetails[0]?.codeExecutionResult?.error === "Not evaluated yet"){
-
-                    //
-                        //getting results from sandbox
-                    //
-
-                        //fetching all testCases and making a json file of them
-                    const testCases = await getAllTestCases(tx, question.questionId)
-
-                    const testCasesJson:Record<number, {input:string, expectedOutput:string}> = {}
-
-                    testCases.forEach((t, i) => testCasesJson[i] = {input:t.input, expectedOutput:t.expectedOutput})
-
-                        // fetching users code
-                    const userResponse = await tx.userResponse.findUnique({
-                        where:{
-                            interviewQuestionId:question.id
-                        },
-                        select:{
-                            response:true,
-                            language:true
-                        }
-                    })
-
-                    if(!userResponse || userResponse.language == null || userResponse.response == null){
-                        throw new Error("user response not found")
-                    }
-                    const userCode = userResponse?.response
-                    const userLanguage = userResponse.language
-
-                    // runSandbox(language, code, testCases)
-                    const sandBoxResponse:SandBoxResponse = await runSandbox(userLanguage, userCode, testCasesJson)
-                    
-
-                    await tx.codeExecutionResult.update({
-                        where:{
-                            statsCardDetailId:statsCardDetail.id
-                        },
-                        data:sandBoxResponse
-                    })
-
-                    await evaluateCodingResponse(tx, question.id, statsCardDetail.id, question.question.title, question.question.difficulty, question.timeTaken, question.question.averageTime)
-                }
-                
-            }
             await updateTotalCorrect(tx, statsCardId)
             await updateTotalAttempted(tx, interviewId, statsCardId)
-            const updatedResult = await tx.statsCardDetail.findMany({
-                where:{
-                    statsCardId,
-                    question:{
-                        type:"coding"
-                    }
-                },
-                select:{
-                    questionId:true,
-                    codeExecutionResult:true,
-                    
-                }
-            })
-            codingEvaluated = true
-            const results = []
-            for (const r of updatedResult) {
-                const interviewQuestionId = await findInterviewQuestionId(interviewId, r.questionId)
-                results.push({
-                    questionId: r.questionId,
-                    interviewQuestionId,
-                    passed: r.codeExecutionResult?.passed,
-                    error: r.codeExecutionResult?.error,
-                    runtimeMs: r.codeExecutionResult?.runtimeMs
-                })
-            }
             return {
                 interviewId,
-                codingEvaluated,
-                results:results
+                codingEvaluated: true,
+                results: preparedCodingResults.map((result) => ({
+                    questionId: result.questionId,
+                    interviewQuestionId: result.interviewQuestionId,
+                    passed: result.sandboxResult.passed,
+                    error: result.sandboxResult.error,
+                    runtimeMs: result.sandboxResult.runtimeMs
+                }))
             }
         })
         return res.status(200).json(txResult)
@@ -903,6 +946,8 @@ interviewRouter.post("/:interviewId/evaluate-code",auth,ownershipCheck,statCardE
                 message:"no stat card detail exists for one of the questions "
             })
         }
+        console.error("coding evaluation failed:", error)
+        return res.status(500).json({ message: "coding evaluation failed" })
         
     }
 
@@ -979,17 +1024,14 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
         }
 
         //if coding question exist and not evaluated return 
-        summaryResult.questions.forEach((q) =>{
-            if(q.question.type == "coding"){
-                const questionDetails = summaryResult.statsCards?.details.filter(d => d.questionId === q.questionId)
-                if(!questionDetails || !questionDetails[0]?.codeExecutionResult || questionDetails[0].codeExecutionResult.error === "Not evaluated yet"){
-                    return res.status(409).json({
-                        message:"cant generate summary before coding evaluation "
-                    })
-
-                }
-            }
+        const hasUnevaluatedCodingQuestion = summaryResult.questions.some((q) => {
+            if (q.question.type !== "coding") return false
+            const detail = summaryResult.statsCards?.details.find((item) => item.questionId === q.questionId)
+            return !detail?.codeExecutionResult || detail.codeExecutionResult.error === "Not evaluated yet"
         })
+        if (hasUnevaluatedCodingQuestion) {
+            return res.status(409).json({ message: "cant generate summary before coding evaluation " })
+        }
 
         //overall average time calculation logic
         let averageTime;
@@ -1073,7 +1115,14 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
 
         }
 
-        const isAisummaryAvailable = summaryResult.aiSummaryGenerated
+        // Older rows may have persisted the legacy "unavailable" placeholders
+        // as generated summaries. Treat those as retryable so the active model
+        // can produce a real evaluation on the next summary request.
+        const cachedAnalysisValues = [summaryResult.communicationClarity, summaryResult.conceptDepth,
+            summaryResult.logicalThinking, summaryResult.confidenceLevel, summaryResult.codeStructure]
+        const populatedAnalysisValues = cachedAnalysisValues.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+        const isAisummaryAvailable = Boolean(summaryResult.aiSummaryGenerated) && populatedAnalysisValues.length > 0 &&
+            populatedAnalysisValues.every((value) => !value.toLowerCase().includes("unavailable"))
         let aiSummary;
         const improvementFromLastSession = await calculateImporvementFromLastSession(userId, interviewId)
         if(isAisummaryAvailable){
@@ -1103,6 +1152,7 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
                         confidenceLevel :summaryResult.confidenceLevel,
                         codeStructure :summaryResult.codeStructure
                     },
+                    aiAnalysisAvailable: true,
                     strengths: summaryResult.strengths,
                     areasToImprove: summaryResult.areasToImprove,
                     recommendedFocus: summaryResult.recommendedFocus
@@ -1202,11 +1252,12 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
                 topicBreakdown: topicBreakdown,
                 aiAnalysis: {
                     communicationClarity:updatedSummaryResult.communicationClarity,
-                    concetptDepth :updatedSummaryResult.conceptDepth,
+                    conceptDepth :updatedSummaryResult.conceptDepth,
                     logicalThinking :updatedSummaryResult.logicalThinking,
                     confidenceLevel :updatedSummaryResult.confidenceLevel,
                     codeStructure :updatedSummaryResult.codeStructure
                 },
+                aiAnalysisAvailable: aiSummary.generatedByAi,
                 strengths: updatedSummaryResult.strengths,
                 areasToImprove: updatedSummaryResult.areasToImprove,
                 recommendedFocus: updatedSummaryResult.recommendedFocus

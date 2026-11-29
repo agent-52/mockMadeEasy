@@ -1,5 +1,5 @@
 import z, { json, promise } from "zod"
-import { groq } from "./gorqClient"
+import { groq, GROQ_EVALUATION_MODEL } from "./gorqClient"
 import { delay, extractJSON, findComparisonLabelAndPercentDifference } from "./evaluateQuestionService"
 import { Difficulty } from "@prisma/client"
 
@@ -217,9 +217,9 @@ async function evaluateCodingQuestionService_ai(input:EvaluateCodingInput) {
                         content:userPrompt(input)
                     }
                 ],
-                model:"llama-3.3-70b-versatile",
+                model:GROQ_EVALUATION_MODEL,
                 temperature:0.2,
-                max_tokens:1500,
+                max_completion_tokens:3000,
                 response_format:{type:"json_object"}
             })
 

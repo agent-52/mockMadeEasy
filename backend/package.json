@@ -14,7 +14,7 @@
     "groq-sdk": "^0.37.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
-    "msedge-tts": "^2.0.4",
+    "node-edge-tts": "^1.2.12",
     "openai": "^6.32.0",
     "passport": "^0.7.0",
     "passport-github2": "^0.1.12",
@@ -26,6 +26,7 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "prisma generate && tsc",
+    "test:audio": "tsc && node --experimental-strip-types --test tests/audio-workflow.test.mjs",
     "start": "node dist/index.js"
   },
   "prisma": {

@@ -1,12 +1,16 @@
 
 import { Difficulty, Prisma } from "@prisma/client";
+import { prisma } from "./db";
 import { evaluateQuestionServiec_ai } from "../services/ai/evaluateQuestionService";
 import { EvaluateCodingInput, evaluateCodingQuestionService_ai } from "../services/ai/evaluateCodingQuestionService_ai";
 
 
-async function evaluateResponse(tx:Prisma.TransactionClient, interviewQuestionId:number, questionId:number, statsCardId:number,  questionText:string, difficulty:Difficulty, timeTaken:number, averageTime:number) {
+// Generate the model result before opening the short database transaction.
+// Calling Groq while holding an interactive Prisma transaction can easily
+// exceed Prisma's five-second default timeout.
+async function evaluateResponse(interviewQuestionId:number, questionText:string, difficulty:Difficulty, timeTaken:number, averageTime:number) {
     
-        const result = await tx.userResponse.findFirst({
+        const result = await prisma.userResponse.findFirst({
             where:{
                 interviewQuestionId
             },select:{
@@ -15,9 +19,7 @@ async function evaluateResponse(tx:Prisma.TransactionClient, interviewQuestionId
   
             }
         })
-        if(!result){
-            return
-        }
+        if(!result) return null
 
         const aiEvalInput = {
             questionText,
@@ -27,8 +29,16 @@ async function evaluateResponse(tx:Prisma.TransactionClient, interviewQuestionId
             averageTimeSeconds: averageTime
         }
 
-        const aiResponse = await evaluateQuestionServiec_ai(aiEvalInput)
+        return evaluateQuestionServiec_ai(aiEvalInput)
+}
 
+async function persistResponseEvaluation(
+    tx: Prisma.TransactionClient,
+    interviewQuestionId: number,
+    questionId: number,
+    statsCardId: number,
+    aiResponse: Awaited<ReturnType<typeof evaluateQuestionServiec_ai>>
+) {
         await tx.interviewQuestion.update({
             where:{
                 id:interviewQuestionId
@@ -48,70 +58,42 @@ async function evaluateResponse(tx:Prisma.TransactionClient, interviewQuestionId
             }
         })
 
-        const isCorrect = aiResponse.isCorrect 
-        if(isCorrect){
-            
-            await tx.statsCardDetail.update({
-                where:{
-                    statsCardId_questionId:{statsCardId,questionId}
-                },data:{
-                    isCorrect:true
-                }
-            })
-        }else{
-            
-            await tx.statsCardDetail.update({
-                where:{
-                    statsCardId_questionId:{statsCardId,questionId}
-                },data:{
-                    isCorrect: false
-                }
-            })
-        }
-    
-    
+        await tx.statsCardDetail.update({
+            where: { statsCardId_questionId: { statsCardId, questionId } },
+            data: { isCorrect: aiResponse.isCorrect }
+        })
 }
 
-async function evaluateCodingResponse(tx:Prisma.TransactionClient,interviewQuestionId:number, statsCardDetailId:number, questionText:string, difficulty:Difficulty, timeTaken:number, averageTime:number) {
-    const response = await tx.userResponse.findFirst({
-        where:{
-            interviewQuestionId
-        },select:{
-            response: true,
-            id:true,
-
-        }
-    })
-    if(!response){
-        return 
-    }
-
-    //fetch execution result
-    const executionResult = await tx.codeExecutionResult.findUnique({
-        where:{
-            statsCardDetailId
-        }
-    });
-    if(!executionResult){
-        throw new Error(`Execution result not found for statCardDetailId:- ${statsCardDetailId}`, )
-    }
-    //build ai input 
+async function evaluateCodingResponse(
+    userCode: string,
+    executionResult: { passed: boolean; failedTestCases: number; totalTestCases: number; error: string | null },
+    questionText:string,
+    difficulty:Difficulty,
+    timeTaken:number,
+    averageTime:number
+) {
     const aiInput:EvaluateCodingInput = {
         questionText,
-        userCode:response.response,
+        userCode,
         difficulty,
         userTimeSeconds:timeTaken,
         averageTimeSeconds:averageTime,
         executionResult:{
             passed:executionResult.passed,
-            failedTestCases:executionResult.failedCount,
-            totalTestCases:executionResult.totalCount,
+        failedTestCases:executionResult.failedTestCases,
+        totalTestCases:executionResult.totalTestCases,
             error:executionResult.error
         }
     };
-    //call ai service
-    const aiResponse = await evaluateCodingQuestionService_ai(aiInput)
-    //stroe the response in interview quesiton 
+    return evaluateCodingQuestionService_ai(aiInput)
+}
+
+async function persistCodingResponseEvaluation(
+    tx: Prisma.TransactionClient,
+    interviewQuestionId: number,
+    statsCardDetailId: number,
+    aiResponse: Awaited<ReturnType<typeof evaluateCodingQuestionService_ai>>
+) {
     await tx.interviewQuestion.update({
         where:{
 
@@ -140,4 +122,4 @@ async function evaluateCodingResponse(tx:Prisma.TransactionClient,interviewQuest
     })
 
 }
-export {evaluateResponse, evaluateCodingResponse}
+export {evaluateResponse, persistResponseEvaluation, evaluateCodingResponse, persistCodingResponseEvaluation}

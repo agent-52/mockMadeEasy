@@ -57,15 +57,14 @@ export const googleCallback = async (
         res.cookie("token", token, {
             httpOnly:true,
             secure: DEPLOYMENT_STATUS == "production"?true:false,
-            sameSite: "none"
+            sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
         })
         res.cookie("refreshToken", refreshToken, {
             httpOnly: true,
             secure: DEPLOYMENT_STATUS == "production"?true:false,
-            sameSite: "none"
+            sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
         })
 
-        console.log("OAuth user:", user);
         return res.redirect(`${credentials.FRONTEND_URL}/oauth/callback`)
         
 
@@ -139,15 +138,14 @@ export const githubCallback = async (
         res.cookie("token", token, {
             httpOnly:true,
             secure: DEPLOYMENT_STATUS == "production"?true:false,
-            sameSite: "none"
+            sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
         })
         res.cookie("refreshToken", refreshToken, {
             httpOnly: true,
             secure: DEPLOYMENT_STATUS == "production"?true:false,
-            sameSite: "none"
+            sameSite: DEPLOYMENT_STATUS == "production" ? "none" : "lax"
         })
 
-        console.log("OAuth user:", user);
         return res.redirect(`${credentials.FRONTEND_URL}/oauth/callback`)
         
 
