@@ -775,7 +775,7 @@ interviewRouter.post("/:interviewId/evaluate",auth,ownershipCheck,statCardExists
         }
 
         
-    })
+    }, { maxWait: 10000, timeout: 15000 })
     if (txResult.alreadyEvaluated) {
         return res.status(409).json({ message: "Interview already evaluated" })
     }
@@ -921,7 +921,7 @@ interviewRouter.post("/:interviewId/evaluate-code",auth,ownershipCheck,statCardE
                     runtimeMs: result.sandboxResult.runtimeMs
                 }))
             }
-        })
+        }, { maxWait: 10000, timeout: 15000 })
         return res.status(200).json(txResult)
     } catch (error:any) {
         if(error.message === "NO_PENDING_EVALUATION"){

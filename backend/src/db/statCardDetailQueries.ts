@@ -1,6 +1,4 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "./db";
-import { findInterviewQuestions } from "./interviewQuestions";
 
 async function createStatCardDetail(tx:Prisma.TransactionClient, interviewId:number, statsCardId:number) {
     const questions = await tx.interviewQuestion.findMany({
@@ -34,7 +32,7 @@ async function createStatCardDetail(tx:Prisma.TransactionClient, interviewId:num
 
 async function findStatsCardDetailId(tx:Prisma.TransactionClient, statsCardId:number, questionId:number) {
     try {
-        const result = await prisma.statsCardDetail.findUnique({
+        const result = await tx.statsCardDetail.findUnique({
             where:{
                 statsCardId_questionId:{
                     statsCardId,
