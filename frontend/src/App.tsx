@@ -1,6 +1,7 @@
 import "./index.css";
 import "./utilities.css";
 import "./App.css";
+import "./components/landingPage/landingRefresh.css";
 
 import { useEffect } from "react";
 import { interviewStore } from "./store/interview.store";

@@ -72,7 +72,7 @@ export function Pricing() {
               <span className="pricing-popular-tag">Most popular</span>
             </div>
             <div className="price-row">
-              <span className="price-amount-light">$19</span>
+              <span className="price-amount-pro">$19</span>
               <span className="price-period">/month</span>
             </div>
             <p className="pricing-sub-light">
@@ -83,7 +83,7 @@ export function Pricing() {
               {PRO_FEATURES.map((f) => (
                 <div key={f} className="feature-list-item">
                   <svg
-                    className="feature-check"
+                    className="feature-check feature-check-pro"
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"

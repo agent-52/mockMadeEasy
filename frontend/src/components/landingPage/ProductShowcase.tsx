@@ -1,6 +1,7 @@
 import { useState, type RefObject } from "react";
 import { useInView } from "../../hooks/useInView";
 import { sv } from "../../common/sv";
+import { LandingProductPreview } from "./LandingProductPreview";
 
 const SHOWCASE_TABS = [
   "Live Interview",
@@ -54,6 +55,8 @@ export function ProductShowcase() {
           {SHOWCASE_TABS.map((t, i) => (
             <button
               key={t}
+              type="button"
+              aria-pressed={i === active}
               className={i === active ? "tab-btn active" : "tab-btn"}
               onClick={() => setActive(i)}
             >
@@ -62,20 +65,8 @@ export function ProductShowcase() {
           ))}
         </div>
         <div className={`showcase-grid ${sv(visible, "delay-1")}`}>
-          <div className="card-window">
-            <div className="window-chrome">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="window-dot-sm" />
-              ))}
-              <span className="window-title">{SHOWCASE_TABS[active]}</span>
-            </div>
-            <div className="showcase-screen-body">
-              <p className="showcase-placeholder">
-                {SHOWCASE_TABS[active]} interface preview
-              </p>
-            </div>
-          </div>
-          <div>
+          <LandingProductPreview active={active}/>
+          <div className="showcase-copy">
             <h3 className="heading-lg">{SHOWCASE_CONTENT[active].title}</h3>
             <p className="body-md">{SHOWCASE_CONTENT[active].desc}</p>
           </div>

@@ -7,10 +7,14 @@ An AI-powered platform that simulates real technical interviews with voice inter
 - Video: upcoming
 
 ## 📸 Screenshots
-<img width="1919" height="905" alt="Screenshot 2026-04-03 141842" src="https://github.com/user-attachments/assets/4e177559-db1c-4bcf-ab8f-45d17ebd226a" />
-<img width="1919" height="964" alt="Screenshot 2026-04-03 142034" src="https://github.com/user-attachments/assets/193937b9-a532-4985-a122-04b57e3d33de" />
-<img width="1919" height="948" alt="image" src="https://github.com/user-attachments/assets/b2bd7e68-2aa7-48fb-998c-7f750fcd801a" />
-<img width="1919" height="909" alt="image" src="https://github.com/user-attachments/assets/0d805b31-a85d-459d-8fc5-78d459037a83" />
+
+### Interview session
+
+![MockMadeEasy interview session](frontend/public/images/interviewScreenScreenShot.png)
+
+### Interview setup
+
+![MockMadeEasy interview setup](frontend/public/images/configurationScreenScreenShot.png)
 
 ## ❓ Problem
 Most candidates struggle with interviews due to lack of realistic practice and structured feedback. Existing platforms are either static or lack real-time evaluation.
