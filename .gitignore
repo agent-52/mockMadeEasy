@@ -4,6 +4,7 @@ backend/tts-service/venv/
 
 # Node
 node_modules/
+backend/dist/
 
 # Env
 .env

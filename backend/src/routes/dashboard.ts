@@ -101,7 +101,8 @@ dashboardRouter.get("/overview",auth, async (req, res)=>{
                 break
             }
             const accuracy = completedInterviews[i]?.statsCards?.accuracy
-            if(accuracy != null){
+            const hasEvaluation = completedInterviews[i]?.statsCards?.details.some((detail) => detail.isCorrect !== null)
+            if(accuracy != null && hasEvaluation){
                 clarityTotal += accuracy
                 clarityCount++    
             }

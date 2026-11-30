@@ -12,13 +12,13 @@ type EvaluateQuestionInput = {
   averageTimeSeconds: number
 }
 type EvaluateQuestionOutput = {
-  clarityScore: number
-  conceptDepthScore: number
-  logicalThinkingScore: number
-  confidenceScore: number
+  clarityScore: number | null
+  conceptDepthScore: number | null
+  logicalThinkingScore: number | null
+  confidenceScore: number | null
   codeStructureScore: number | null
-  overallScore: number
-  isCorrect: boolean
+  overallScore: number | null
+  isCorrect: boolean | null
 
   idealAnswer: string
   gapAnalysis: string
@@ -42,6 +42,7 @@ type AiResponse = {
     confidenceScore: number,
     codeStructureScore: number | null,
     overallScore: number,
+    isCorrect: boolean,
     idealAnswer: string,
     gapAnalysis: string,
     aiFeedback: string,
@@ -57,6 +58,7 @@ const  aiResponseSchema = z.object({
     confidenceScore: z.number(),
     codeStructureScore: z.number().nullable(),
     overallScore: z.number().min(0).max(100),
+    isCorrect: z.boolean(),
 
     idealAnswer: z.string(),
     gapAnalysis: z.string(),
@@ -78,6 +80,8 @@ You are a senior technical interviewer evaluating a candidate.
 
     Compute overallScore from 0–100.
 
+    Set isCorrect independently from overallScore. Mark it true when the answer demonstrates a substantially correct understanding of the central concept, even if it omits secondary details, uses slightly imprecise wording, or lacks an example. Those issues should lower the numeric score and be explained in feedback, but should not make a substantially correct answer incorrect. Mark it false only when the central claim is materially wrong, the response does not answer the question, or there is no meaningful answer.
+
     Do NOT include any explanation text.
     Do NOT wrap in markdown.
     Return ONLY raw JSON.
@@ -91,6 +95,7 @@ You are a senior technical interviewer evaluating a candidate.
     confidenceScore: number,
     codeStructureScore: number | null,
     overallScore: number,
+    isCorrect: boolean,
     idealAnswer: string,
     gapAnalysis: string,
     aiFeedback: string,
@@ -146,7 +151,7 @@ function buildFinalResponse(validated:AiResponse, input:EvaluateQuestionInput): 
     confidenceScore: Math.min(validated.confidenceScore,10),
     codeStructureScore: validated.codeStructureScore,
     overallScore: Math.min(validated.overallScore, 100),
-    isCorrect: (validated.overallScore>60?true:false),
+    isCorrect: validated.isCorrect,
 
     idealAnswer: validated.idealAnswer,
     gapAnalysis: validated.gapAnalysis,
@@ -167,13 +172,13 @@ function buildFinalResponse(validated:AiResponse, input:EvaluateQuestionInput): 
 function buildFallbackResponse(input: EvaluateQuestionInput): EvaluateQuestionOutput {
     const {percentageDifference, comparisonLabel} = findComparisonLabelAndPercentDifference(input.averageTimeSeconds, input.userTimeSeconds)
     return {
-        clarityScore: 0,
-        conceptDepthScore: 0,
-        logicalThinkingScore: 0,
-        confidenceScore: 0,
+        clarityScore: null,
+        conceptDepthScore: null,
+        logicalThinkingScore: null,
+        confidenceScore: null,
         codeStructureScore: null,
-        overallScore: 0,
-        isCorrect: false,
+        overallScore: null,
+        isCorrect: null,
         idealAnswer: "AI evaluation temporarily unavailable.",
         gapAnalysis: "Could not analyze answer due to a processing issue.",
         aiFeedback: "Please try again later.",

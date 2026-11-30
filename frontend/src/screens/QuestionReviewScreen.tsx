@@ -9,6 +9,7 @@ import { AIEvaluationCard } from "../components/review/AIEvaluationCard";
 import { GapAnalysisCard } from "../components/review/GapAnalysisCard";
 import "../styles/QuestionReviewScreen.css";
 import { getQuestionsReview } from "../api/interview.api";
+import { formatReviewScore, reviewScoreOutOfTen } from "../components/review/reviewScore";
 
 type ReviewFilter = "all" | "correct" | "needs" | "skipped";
 
@@ -30,15 +31,19 @@ export const QuestionReviewScreen = () => {
   const filteredQuestions = useMemo(() => questions.filter((question: any) => {
     const matchesSearch = `${question.title || ""} ${question.description || ""} ${(question.topics || []).join(" ")}`.toLowerCase().includes(search.toLowerCase());
     const isCorrect = question.isCorrect === true || question.passed === true;
-    const matchesFilter = filter === "all" || (filter === "skipped" ? question.skipped : filter === "correct" ? !question.skipped && isCorrect : !question.skipped && !isCorrect);
+    const isIncorrect = question.isCorrect === false || question.passed === false;
+    const matchesFilter = filter === "all" || (filter === "skipped" ? question.skipped : filter === "correct" ? !question.skipped && isCorrect : !question.skipped && isIncorrect);
     return matchesSearch && matchesFilter;
   }), [questions, search, filter]);
   const selected = filteredQuestions.find((question: any) => question.interviewQuestionId === selectedId) || filteredQuestions[0];
   const selectedIndex = selected ? questions.indexOf(selected) : 0;
-  const completedCount = questions.filter((question: any) => question.skipped || question.isCorrect != null || question.passed != null).length;
+  const completedCount = questions.filter((question: any) => question.skipped || Boolean(question.userAnswer?.response?.trim()) || question.isCorrect != null || question.passed != null).length;
   const correctCount = questions.filter((question: any) => !question.skipped && (question.isCorrect === true || question.passed === true)).length;
-  const scores = questions.map((question: any) => Number(question.score)).filter((score: number) => Number.isFinite(score));
+  const scores = questions.map((question: any) => reviewScoreOutOfTen(question.score)).filter((score: number | null): score is number => score !== null);
   const average = scores.length ? scores.reduce((sum: number, score: number) => sum + score, 0) / scores.length : 0;
+  const evaluatedCount = questions.filter((question: any) => question.isCorrect != null || question.passed != null).length;
+  const skippedCount = questions.filter((question: any) => question.skipped).length;
+  const needsImprovementCount = Math.max(0, evaluatedCount - correctCount);
   const progress = questions.length ? Math.round(completedCount / questions.length * 100) : 0;
 
   if (isLoading) return <div className="review-state" role="status"><span className="loading-spinner" />Loading interview review…</div>;
@@ -78,8 +83,8 @@ export const QuestionReviewScreen = () => {
       </main>
 
       <aside className="review-overview">
-        <section className="review-overview__card"><p className="review-eyebrow">SESSION OVERVIEW</p><div><span>Questions Reviewed</span><strong>{completedCount} / {questions.length}</strong></div><div><span>Average Score</span><strong>{average.toFixed(1)} <small>/ 10</small></strong></div><div><span>Current Score</span><strong>{selected?.score != null ? Number(selected.score).toFixed(1) : "—"} <small>/ 10</small></strong></div><div className="review-progress-label"><span>Progress</span><span>{progress}%</span></div><div className="review-progress"><span style={{ width: `${progress}%` }} /></div></section>
-        <section className="review-overview__card"><p className="review-eyebrow">BREAKDOWN</p><div><span><i className="review-dot is-correct" />Correct</span><strong>{correctCount}</strong></div><div><span><i className="review-dot is-needs" />Needs Improvement</span><strong>{questions.length - correctCount - questions.filter((question: any) => question.skipped).length}</strong></div><div><span><i className="review-dot is-skipped" />Skipped</span><strong>{questions.filter((question: any) => question.skipped).length}</strong></div></section>
+        <section className="review-overview__card"><p className="review-eyebrow">SESSION OVERVIEW</p><div><span>Questions Reviewed</span><strong>{completedCount} / {questions.length}</strong></div><div><span>Average Score</span><strong>{scores.length ? average.toFixed(1) : "—"} <small>/ 10</small></strong></div><div><span>Current Score</span><strong>{selected?.score != null ? formatReviewScore(selected.score) : "—"} <small>/ 10</small></strong></div><div className="review-progress-label"><span>Progress</span><span>{progress}%</span></div><div className="review-progress"><span style={{ width: `${progress}%` }} /></div></section>
+        <section className="review-overview__card"><p className="review-eyebrow">BREAKDOWN</p><div><span><i className="review-dot is-correct" />Correct</span><strong>{correctCount}</strong></div><div><span><i className="review-dot is-needs" />Needs Improvement</span><strong>{needsImprovementCount}</strong></div><div><span><i className="review-dot is-skipped" />Skipped</span><strong>{skippedCount}</strong></div></section>
       </aside>
     </div>
     <footer className="review-page__pagination"><button type="button" className="review-button review-button--outline" disabled={selectedIndex <= 0} onClick={() => goToQuestion(selectedIndex - 1)}>← Previous</button><div><span>Question {selectedIndex + 1} / {questions.length}</span><div className="review-page__dots">{questions.map((question: any, index: number) => <button key={question.interviewQuestionId} type="button" aria-label={`Go to question ${index + 1}`} aria-current={index === selectedIndex ? "step" : undefined} className={index === selectedIndex ? "is-active" : ""} onClick={() => goToQuestion(index)} />)}</div></div><button type="button" className="review-button review-button--light" disabled={selectedIndex >= questions.length - 1} onClick={() => goToQuestion(selectedIndex + 1)}>Next →</button></footer>

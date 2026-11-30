@@ -2324,6 +2324,7 @@ button {
 .review-question-item__body em.is-correct { color: #22c55e; }
 .review-question-item__body em.is-needs { color: #eab308; }
 .review-question-item__body em.is-skipped { color: #888; }
+.review-question-item__body em.is-unknown { color: #777; }
 .review-question-item__body small { display: flex; align-items: center; gap: 7px; color: #777; font-size: 9px; }
 .review-question-item__body small i { width: 3px; height: 3px; border-radius: 50%; background: #555; }
 .review-detail { min-width: 0; display: grid; gap: 15px; }
@@ -2336,6 +2337,7 @@ button {
 .review-detail .badge { padding: 4px 8px; border: 1px solid #2b2b2b; border-radius: 6px; background: #151515; color: #aaa; font-size: 9px; }
 .review-detail .status { color: #999; font-size: 10px; }
 .review-detail .status.correct { color: #22c55e; }
+.review-detail .status.needs { color: #eab308; }
 .review-overview { position: sticky; top: 70px; display: grid; gap: 14px; }
 .review-overview__card { padding: 17px; }
 .review-overview__card > .review-eyebrow { margin: 0 0 14px; }

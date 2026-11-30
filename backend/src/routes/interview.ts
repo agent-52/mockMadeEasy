@@ -8,7 +8,7 @@ import { createUserResponse } from "../db/userResponse";
 import { countAnsweredQuestions, countTotalQuestions, findNextQuestionOrder } from "../db/interviewProgress";
 import { questionInterviewRelationCheck } from "../middlewares/questionInterviewRelationCheck";
 import { markInterviewComplete } from "../db/markInterviewComplete";
-import { alreadyHaveStatCard, createStatCard, getInterviewStatCard, updateAccuracy, updateTotalAttempted, updateTotalCorrect } from "../db/statCardQueries";
+import { alreadyHaveStatCard, countEvaluatedAnswers, createStatCard, getInterviewStatCard, updateAccuracy, updateTotalAttempted, updateTotalCorrect } from "../db/statCardQueries";
 import { prisma } from "../db/db";
 import { createStatCardDetail, findStatsCardDetailId } from "../db/statCardDetailQueries";
 import { error } from "node:console";
@@ -577,9 +577,8 @@ interviewRouter.get("/:interviewId/stats",auth, ownershipCheck, async(req, res) 
         const statcard = interview.statsCards
 
         
-        const skippedCount = interview.statsCards.details.filter(
-            d => d.isCorrect === null
-        ).length
+        const skippedCount = interview.questions.filter((question) => question.skipped).length
+        const evaluatedCount = interview.statsCards.details.filter((detail) => detail.isCorrect !== null).length
 
         const codingPassedArray = statcard.details.map((q) => (q.codeExecutionResult?.passed))
         const codingPassedCount = codingPassedArray.reduce((count, currentValue) =>{
@@ -598,8 +597,9 @@ interviewRouter.get("/:interviewId/stats",auth, ownershipCheck, async(req, res) 
             "skipped":skippedCount ,
             "codingPassed": codingPassedCount,
             "details": statcard.details,
-            "accuracy":statcard.totalAttempted>0?(statcard.totalCorrect/statcard.totalAttempted)*100:0,
-            "incorrect":statcard.totalAttempted-statcard.totalCorrect,
+            "accuracy":evaluatedCount>0?(statcard.totalCorrect/evaluatedCount)*100:0,
+            "accuracyAvailable":evaluatedCount>0,
+            "incorrect":Math.max(0, evaluatedCount-statcard.totalCorrect),
             "improvementFromLastSession":imporvementFromLastSession,
             "topicBreakdown":null,
             "avgTime":null
@@ -697,12 +697,13 @@ interviewRouter.post("/:interviewId/evaluate",auth,ownershipCheck,statCardExists
         }
         //statcard updations
         const totalCorrect = await updateTotalCorrect(tx , statsCardId)
-        const totalAttempted = await updateTotalAttempted(tx, interviewId, statsCardId)
+        await updateTotalAttempted(tx, interviewId, statsCardId)
+        const evaluatedCount = await countEvaluatedAnswers(tx, statsCardId)
         // No submitted responses yet means zero accuracy, not NaN. Prisma
         // strips NaN from the update payload and then reports `accuracy` as
         // missing, which used to fail the whole evaluation transaction.
-        const accuracy = totalAttempted > 0
-            ? (totalCorrect / totalAttempted) * 100
+        const accuracy = evaluatedCount > 0
+            ? (totalCorrect / evaluatedCount) * 100
             : 0;
         await updateAccuracy(tx, statsCardId, accuracy)
 
@@ -908,8 +909,10 @@ interviewRouter.post("/:interviewId/evaluate-code",auth,ownershipCheck,statCardE
                 )
             }
 
-            await updateTotalCorrect(tx, statsCardId)
+            const totalCorrect = await updateTotalCorrect(tx, statsCardId)
             await updateTotalAttempted(tx, interviewId, statsCardId)
+            const evaluatedCount = await countEvaluatedAnswers(tx, statsCardId)
+            await updateAccuracy(tx, statsCardId, evaluatedCount > 0 ? (totalCorrect / evaluatedCount) * 100 : 0)
             return {
                 interviewId,
                 codingEvaluated: true,
@@ -982,7 +985,9 @@ interviewRouter.post("/:interviewId/skip-followup", auth, ownershipCheck,statCar
             }
         })
         await updateTotalAttempted(tx, interviewId, statsCardId)
-        await updateTotalCorrect(tx, statsCardId)
+        const totalCorrect = await updateTotalCorrect(tx, statsCardId)
+        const evaluatedCount = await countEvaluatedAnswers(tx, statsCardId)
+        await updateAccuracy(tx, statsCardId, evaluatedCount > 0 ? (totalCorrect / evaluatedCount) * 100 : 0)
 
         return{
             interviewId,
@@ -1030,6 +1035,10 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
             }
         })
         const totalQuestions = summaryResult.statsCards.details.length
+        const evaluatedCount = summaryResult.statsCards.details.filter((detail) => detail.isCorrect !== null).length
+        const accuracyPercent = evaluatedCount > 0
+            ? (summaryResult.statsCards.totalCorrect / evaluatedCount) * 100
+            : null
         const totalAnsweredQuestion = summaryResult.questions.filter((q) => {
             if(q.timeTaken != null){
                 return true
@@ -1079,7 +1088,7 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
                     topicStats[topicName].timeCount++
                     
                 }
-                if(question.skipped == false){
+                if(question.skipped == false && isCorrect != null){
                     topicStats[topicName].totalAttempted++
                 }
             }
@@ -1126,9 +1135,10 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
                     overallPerformance: {
                         totalQuestions: totalQuestions,
                         correct:summaryResult.statsCards?.totalCorrect,
-                        incorrect:summaryResult.statsCards.totalAttempted-summaryResult.statsCards.totalCorrect,
+                        incorrect:Math.max(0, evaluatedCount-summaryResult.statsCards.totalCorrect),
                         skipped:summaryResult.questions.filter((q) => q.skipped == true).length,
-                        accuracy:summaryResult.statsCards.totalAttempted>0?(summaryResult.statsCards.totalCorrect/summaryResult.statsCards.totalAttempted)*100:0,
+                        accuracy:accuracyPercent ?? 0,
+                        accuracyAvailable:evaluatedCount>0,
                         avgTime:averageTime,
                         improvementFromLastSession
                     },
@@ -1194,7 +1204,7 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
             subjects: summaryResult.subjects,
             difficulty: summaryResult.difficulty,
             totalQuestions,
-            accuracyPercent:summaryResult.statsCards.totalAttempted>0?(summaryResult.statsCards.totalCorrect/summaryResult.statsCards.totalAttempted)*100:0,
+            accuracyPercent:accuracyPercent ?? 0,
         
             avgScores: {
                 clarity: theoryEvaluatedCount>0?clarityScore/theoryEvaluatedCount:0,
@@ -1231,9 +1241,10 @@ interviewRouter.get("/:interviewId/summary",auth, ownershipCheck, statCardExists
                 overallPerformance: {
                     totalQuestions: totalQuestions,
                     correct:summaryResult.statsCards?.totalCorrect,
-                    incorrect:summaryResult.statsCards.totalAttempted-summaryResult.statsCards.totalCorrect,
+                    incorrect:Math.max(0, evaluatedCount-summaryResult.statsCards.totalCorrect),
                     skipped:summaryResult.questions.filter((q) => q.skipped == true).length,
-                    accuracy:summaryResult.statsCards.totalAttempted>0?(summaryResult.statsCards.totalCorrect/summaryResult.statsCards.totalAttempted)*100:0,
+                    accuracy:accuracyPercent ?? 0,
+                    accuracyAvailable:evaluatedCount>0,
                     avgTime:averageTime,
                     improvementFromLastSession
                 },

@@ -32,6 +32,9 @@ async function getInterviewStatCard(interviewId:number) {
         },select:{
             id:true,
             endedAt:true,
+            questions:{
+                select:{ skipped:true }
+            },
             statsCards:{
                 select:{
                     id:true,
@@ -88,6 +91,12 @@ async function updateAccuracy(tx:Prisma.TransactionClient, statsCardId:number, a
     })
 }
 
+async function countEvaluatedAnswers(tx: Prisma.TransactionClient, statsCardId: number) {
+    return tx.statsCardDetail.count({
+        where: { statsCardId, isCorrect: { not: null } }
+    })
+}
+
 async function updateTotalAttempted(
   tx: Prisma.TransactionClient,
   interviewId: number,
@@ -108,4 +117,4 @@ async function updateTotalAttempted(
 }
 
 
-export {createStatCard,getInterviewStatCard,alreadyHaveStatCard, updateTotalCorrect, updateTotalAttempted, updateAccuracy}
+export {createStatCard,getInterviewStatCard,alreadyHaveStatCard, updateTotalCorrect, updateTotalAttempted, updateAccuracy, countEvaluatedAnswers}

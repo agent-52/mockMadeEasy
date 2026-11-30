@@ -419,3 +419,18 @@ POST /interview/:interviewId/transcript-chunk
 
 GET /dashboard/trends
 POST /video/presence
+> **Runtime contract (2026-11-29):** The application mounts routes under `/api`. This table records the current implementation and takes precedence over older examples below. The routes listed as future below are not currently implemented.
+
+| Flow | Current route and behavior |
+| --- | --- |
+| Login | `POST /api/auth/login` accepts `{ email, password }`, sets the `token` and `refreshToken` HTTP-only cookies, and returns `{ message }`. |
+| Refresh | `GET /api/auth/refresh` reads and rotates the refresh cookie; it returns `{ message }` and sets replacement cookies. |
+| Preview | `POST /api/interview/preview` accepts `roleType`, `subjects`, `difficulty`, optional `topicIds`, `includeIntro`, and `questionCount`. The response includes `requestedQuestionCount`, `estimatedDurationMinutes`, theory/coding counts, distribution, and a seed. |
+| Create | `POST /api/interview/` accepts the preview fields plus `seed`. It returns `interviewId`, `phase`, and `status` (and keeps the legacy `staus` response key for compatibility). |
+| Fetch current question | `GET /api/interview/:id/question` returns `firstQuestion`, `firstQuestionAudioUrl` and `questionAudioUrl` aliases, transition audio, phase, and question count. A completed interview returns `{ completed: true }`. Audio URL generation may return `null`; clients should show the text question and an audio-unavailable state. |
+| Submit answer | `POST /api/interview/:id/answer` accepts `interviewQuestionId`, `response`, `timeTaken` in seconds, `skipped`, and optional `language`. It returns the next question, `nextQuestionAudioUrl` and `questionAudioUrl` aliases, progress, phase, and completion status. |
+| Evaluation | `POST /api/interview/:id/evaluate` returns `previousPhase`, `nextPhase`, and `followupInjected`. Coding evaluation and follow-up skip use `/evaluate-code` and `/skip-followup`. |
+| Summary and review | `GET /api/interview/:id/summary` returns `overallPerformance` and summary fields. `GET /api/interview/:id/review` returns a `questions` array. |
+| Past sessions | `GET /api/session/` accepts `roleType`, `subjects`, `difficulty`, `daysRange`, `sortByScore`, `page`, and `limit`; the response contains `sessions` and `pagination`. |
+
+The preceding numbered sections include planned contract shapes and future product requirements. Where they differ from the runtime table above, use the runtime behavior until the backend is intentionally versioned.

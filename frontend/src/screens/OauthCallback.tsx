@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { apiClient } from "../api/apiClient";
 import { authStore } from "../store/auth.store";
 import { useNavigate } from "react-router";
+import { FullScreenLoader } from "../components/FullScreenLoader";
 
 const OAuthCallback = () => {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ const OAuthCallback = () => {
     authenticate();
   }, [navigate]);
 
-  return <div>Signing you in...</div>;
+  return <FullScreenLoader label="Signing you in…" />;
 };
 
 export default OAuthCallback;

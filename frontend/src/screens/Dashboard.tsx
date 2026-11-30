@@ -6,6 +6,7 @@ import { PracticeConsistency } from "../components/Dashboard/PracticeConsistency
 import { QuickActions } from "../components/Dashboard/QuickActions";
 import { useQuery } from "@tanstack/react-query";
 import { getDashboardOverview } from "../api/interview.api";
+import { FullScreenLoader } from "../components/FullScreenLoader";
 
 
 
@@ -22,7 +23,7 @@ export function Dashboard() {
   })
 
   if (isLoading) {
-    return <main className="dashboard dashboard-state" role="status"><span className="loading-spinner" />Loading your dashboard…</main>
+    return <FullScreenLoader label="Loading your dashboard…" />
   }
   if (isError) {
     return <main className="dashboard dashboard-state"><h1>We couldn’t load your dashboard</h1><p>Your interview data is safe. Try loading it again.</p><button type="button" className="dashboard-retry" onClick={() => void refetch()}>Try again</button></main>
