@@ -255,6 +255,38 @@
   animation: loading-spin 700ms linear infinite;
 }
 
+.full-screen-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  color: #e7e7e7;
+  background: radial-gradient(ellipse at 50% 35%, #171717 0%, #080808 55%, #050505 100%);
+}
+
+.full-screen-loader__content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #c2c2c2;
+  font-size: 14px;
+}
+
+.full-screen-loader__content .loading-spinner {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-color: #656565;
+  border-right-color: transparent;
+  border-top-color: #f1f1f1;
+  vertical-align: initial;
+}
+
 @keyframes loading-spin {
   to { transform: rotate(360deg); }
 }

@@ -8,6 +8,8 @@ import { QuestionBreakdown } from "../components/SummaryScreen/QuestionBreakdown
 import { useParams, useSearchParams } from "react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { FullScreenLoader } from "../components/FullScreenLoader";
+import { Navbar } from "../components/Navbar";
 import { getInterviewSummary } from "../api/interview.api";
 import "./SummaryScreen.css";
 
@@ -28,30 +30,33 @@ export const SummaryScreen: React.FC = () => {
   })
 
   if (isLoading) {
-    return <main className="summary-page"><div className="summary-state"><span className="summary-spinner"/><h1>Preparing your interview report</h1><p>We’re gathering your results and generating your feedback.</p></div></main>
+    return <FullScreenLoader label="Preparing your interview report…" />
   }
   if (isError) {
-    return <main className="summary-page"><div className="summary-state"><h1>We couldn’t load this report</h1><p>Your interview is safe. Try loading the report again.</p><button className="summary-button summary-button--light" onClick={() => refetch()}>Try again</button></div></main>
+    return <><Navbar /><main className="summary-page"><div className="summary-state"><h1>We couldn’t load this report</h1><p>Your interview is safe. Try loading the report again.</p><button className="summary-button summary-button--light" onClick={() => refetch()}>Try again</button></div></main></>
   }
   if(!summary){
-    return <main className="summary-page"><div className="summary-state"><h1>No report found</h1><p>Complete an interview to see your performance report here.</p></div></main>
+    return <><Navbar /><main className="summary-page"><div className="summary-state"><h1>No report found</h1><p>Complete an interview to see your performance report here.</p></div></main></>
   }
 
   return (
-    <main className="summary-page">
-      <div className="summary-content">
-      {isFetching && <div className="summary-refreshing"><span className="summary-spinner"/> Updating AI feedback…</div>}
-      <SummaryHeader data={summary.header} />
-      <OverallPerformance data={summary.overallPerformance} />
-      <TopicBreakdown topics={summary.topicBreakdown} />
-      <AIPerformanceAnalysis aiAnalysis={summary.aiAnalysis} available={summary.aiAnalysisAvailable} onRetry={() => refetch()} retrying={isFetching}/>
-      <StrengthImprovement
-        strengths={summary.strengths}
-        improvements={summary.areasToImprove}
-        recommendedFocus={summary.recommendedFocus}
-      />
-      {/* <QuestionBreakdown questions={summary.questions} /> */}
-      </div>
-    </main>
+    <>
+      <Navbar />
+      <main className="summary-page">
+        <div className="summary-content">
+          {isFetching && <div className="summary-refreshing"><span className="summary-spinner"/> Updating AI feedback…</div>}
+          <SummaryHeader data={summary.header} />
+          <OverallPerformance data={summary.overallPerformance} />
+          <TopicBreakdown topics={summary.topicBreakdown} />
+          <AIPerformanceAnalysis aiAnalysis={summary.aiAnalysis} available={summary.aiAnalysisAvailable} onRetry={() => refetch()} retrying={isFetching}/>
+          <StrengthImprovement
+            strengths={summary.strengths}
+            improvements={summary.areasToImprove}
+            recommendedFocus={summary.recommendedFocus}
+          />
+          {/* <QuestionBreakdown questions={summary.questions} /> */}
+        </div>
+      </main>
+    </>
   );
 };

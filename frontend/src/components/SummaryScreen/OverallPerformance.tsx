@@ -6,7 +6,7 @@ export const OverallPerformance = ({ data }: any) => {
       <div className="summary-section-title"><div><span className="summary-kicker">SESSION RESULTS</span><h2>Overall performance</h2></div></div>
 
       <div className="summary-performance-body">
-        <ScoreCircle score={data.accuracy} />
+        <ScoreCircle score={data.accuracy} available={data.accuracyAvailable !== false} />
 
         <div className="summary-metrics">
           <Metric label="Total questions" value={data.totalQuestions ?? 0} />
