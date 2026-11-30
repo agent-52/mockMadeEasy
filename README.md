@@ -4,17 +4,30 @@ An AI-powered platform that simulates real technical interviews with voice inter
 
 ## 🚀 Demo
 - Live: https://mock-made-easy.vercel.app/
-- Video: upcoming
 
 ## 📸 Screenshots
 
-### Interview session
+### Landing page
 
-![MockMadeEasy interview session](frontend/public/images/interviewScreenScreenShot.png)
+![MockMadeEasy landing page](docs/screenshots/landing-page.png)
+
+### Dashboard and analytics
+
+![MockMadeEasy dashboard and analytics](docs/screenshots/dashboard-analytics.png)
 
 ### Interview setup
 
-![MockMadeEasy interview setup](frontend/public/images/configurationScreenScreenShot.png)
+![MockMadeEasy interview setup](docs/screenshots/interview-setup.png)
+
+### Interview session
+
+![MockMadeEasy interview session with recording](docs/screenshots/interview-session-recording.png)
+
+![MockMadeEasy interview session with transcript](docs/screenshots/interview-session-transcript.png)
+
+### Interview review
+
+![MockMadeEasy interview review](docs/screenshots/interview-review.png)
 
 ## ❓ Problem
 Most candidates struggle with interviews due to lack of realistic practice and structured feedback. Existing platforms are either static or lack real-time evaluation.
